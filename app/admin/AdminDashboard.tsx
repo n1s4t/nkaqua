@@ -263,7 +263,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
           <div className="glass-card p-5 flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Inventory Value</p>
-              <p className="text-3xl font-bold text-foreground">à§³{totalValue.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-foreground">&#2547;{totalValue.toLocaleString()}</p>
             </div>
             <div className="h-12 w-12 bg-[var(--accent)]/10 rounded-full flex items-center justify-center border border-[var(--accent)]/20">
               <DollarSign className="h-6 w-6 text-[var(--accent)]" />
@@ -319,7 +319,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Price (à§³)</label>
+                  <label className="block text-sm font-medium text-muted mb-1">Price (&#2547;)</label>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -505,7 +505,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                         <div>
                           <h3 className="font-medium text-foreground">{product.name}</h3>
                           <p className="text-sm text-[var(--accent)] font-semibold">
-                            à§³{product.price.toLocaleString()}
+                            &#2547;{product.price.toLocaleString()}
                           </p>
                           <p className="text-xs text-dim">/{product.slug}</p>
                           {product.category && (
