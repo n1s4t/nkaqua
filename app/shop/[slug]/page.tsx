@@ -7,6 +7,7 @@ import ImageGallery from "@/app/components/ImageGallery";
 import WhatsAppButton from "@/app/components/WhatsAppButton";
 import AddToCartButton from "@/app/components/AddToCartButton";
 import SafeImage from "@/app/components/SafeImage";
+import { siteUrl } from "@/lib/site";
 import { Metadata } from "next";
 import { Share2, Heart, Clock, Fish, Tag, ArrowLeft } from "lucide-react";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({
   const { data: product } = await supabase
     .from("products")
     .select("name, description")
-    .ilike("slug", slug)
+    .eq("slug", slug)
     .single();
 
   return {
@@ -46,7 +47,7 @@ export default async function ProductPage({
   }
 
   const images = product.image_urls || [];
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://youraquastore.com";
+  const baseUrl = siteUrl;
   const productUrl = `${baseUrl}/shop/${product.slug}`;
 
   const { data: relatedProducts } = await supabase

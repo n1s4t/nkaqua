@@ -1,4 +1,5 @@
 "use client";
+import SafeImage from "@/app/components/SafeImage";
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -78,7 +79,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
             <div className="grid md:grid-cols-2 h-full">
               {/* Image Side */}
               <div className="relative h-[240px] md:h-full overflow-hidden">
-                <img
+                <SafeImage
                   src={product.image_urls?.[0] || "/placeholder.svg"}
                   alt={product.name}
                   className="w-full h-full object-cover"
@@ -125,13 +126,13 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
 
       {/* Navigation Arrows */}
       <button
-        onClick={() => paginate(-1)}
+        aria-label="Previous product" onClick={() => paginate(-1)}
         className="absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full glass flex items-center justify-center text-foreground hover:text-[var(--accent)] hover:bg-[var(--text)]/10 transition border border-[var(--border)] z-10"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
       <button
-        onClick={() => paginate(1)}
+        aria-label="Next product" onClick={() => paginate(1)}
         className="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full glass flex items-center justify-center text-foreground hover:text-[var(--accent)] hover:bg-[var(--text)]/10 transition border border-[var(--border)] z-10"
       >
         <ChevronRight className="h-5 w-5" />
@@ -142,6 +143,8 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
         {products.map((_, idx) => (
           <button
             key={idx}
+            aria-label={`Show product ${idx + 1}`}
+            aria-current={idx === current ? "true" : undefined}
             onClick={() => {
               setDirection(idx > current ? 1 : -1);
               setCurrent(idx);

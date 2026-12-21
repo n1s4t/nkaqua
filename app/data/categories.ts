@@ -1,5 +1,5 @@
 export const CATEGORIES: Record<string, string[]> = {
-  Fish: ["Community Fish", "Betta", "Chikc lids", "Others"],
+  Fish: ["Community Fish", "Betta", "Cichlids", "Others"],
   Plant: ["Low Tech", "Mid Tech", "High Tech"],
   Food: ["Live food", "Others"],
   Accessories: ["Others"],
@@ -17,7 +17,7 @@ export const CATEGORY_SLUGS: Record<string, string> = {
 export const SUBCATEGORY_SLUGS: Record<string, string> = {
   "Community Fish": "community-fish",
   Betta: "betta",
-  "Chikc lids": "chikc-lids",
+  Cichlids: "cichlids",
   "Low Tech": "low-tech",
   "Mid Tech": "mid-tech",
   "High Tech": "high-tech",

@@ -53,7 +53,8 @@ export default function Footer() {
           <p className="text-sm text-dim">
             © {new Date().getFullYear()} NK Aqua. All rights reserved.
           </p>
-          <nav className="flex gap-6 text-sm text-dim">
+          <nav className="flex flex-wrap gap-6 text-sm text-dim">
+            <Link href="/privacy" className="hover:text-[#38bdf8] transition">Privacy</Link>
             <Link href="/" className="hover:text-[#38bdf8] transition">Home</Link>
             <Link href="/shop" className="hover:text-[#38bdf8] transition">Shop</Link>
             <Link href="/contact" className="hover:text-[#38bdf8] transition">Contact</Link>

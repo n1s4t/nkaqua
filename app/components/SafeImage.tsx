@@ -15,10 +15,10 @@ interface SafeImageProps {
 }
 
 export default function SafeImage({ src, alt, fill, className, sizes, width, height, quality }: SafeImageProps) {
-  const [error, setError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const fallback = "/placeholder.svg";
 
-  const imageSrc = error || !src || src === "" ? fallback : src;
+  const imageSrc = failedSrc === src || !src || src === "" ? fallback : src;
 
   if (fill) {
     return (
@@ -29,8 +29,8 @@ export default function SafeImage({ src, alt, fill, className, sizes, width, hei
         sizes={sizes || "(max-width: 640px) 100vw, 25vw"}
         className={className}
         quality={quality}
-        onError={() => setError(true)}
-        unoptimized={imageSrc.startsWith("http")}
+        onError={() => setFailedSrc(src)}
+        unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/(atdghbqfiiqxtcgrnbns\.supabase\.co|placehold\.co)\//.test(imageSrc))}
       />
     );
   }
@@ -43,8 +43,8 @@ export default function SafeImage({ src, alt, fill, className, sizes, width, hei
       height={height || 400}
       className={className}
       quality={quality}
-      onError={() => setError(true)}
-      unoptimized={imageSrc.startsWith("http")}
+      onError={() => setFailedSrc(src)}
+      unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/(atdghbqfiiqxtcgrnbns\.supabase\.co|placehold\.co)\//.test(imageSrc))}
     />
   );
 }

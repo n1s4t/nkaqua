@@ -84,7 +84,7 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group">
             <div className="relative h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center shadow-lg shadow-[#38bdf8]/20 group-hover:shadow-[#38bdf8]/40 transition-all duration-300 border border-[#38bdf8]/20">
-              <img
+              <SafeImage
                 src="/logo.jpeg"
                 alt="NK Aqua"
                 className="h-full w-full object-cover"
@@ -136,13 +136,13 @@ export default function Header() {
             </button>
 
             {/* Search */}
-            <button className="p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5">
+            <Link href="/shop" aria-label="Browse products" className="p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5">
               <Search className="h-5 w-5" />
-            </button>
+            </Link>
 
             {/* Cart */}
             <button
-              onClick={() => setIsOpen(true)}
+              aria-label="Open cart" onClick={() => setIsOpen(true)}
               className="relative p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5"
             >
               <ShoppingCart className="h-5 w-5" />
@@ -302,7 +302,7 @@ export default function Header() {
                 </span>
               )}
             </button>
-            <button onClick={() => setOpen(!open)} className="p-2 text-muted hover:text-foreground transition rounded-xl hover:bg-[var(--text)]/5">
+            <button aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(!open)} className="p-2 text-muted hover:text-foreground transition rounded-xl hover:bg-[var(--text)]/5">
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
@@ -319,7 +319,7 @@ export default function Header() {
               <h2 className="text-2xl font-bold text-foreground">Your Cart</h2>
               <span className="px-2 py-0.5 bg-[#38bdf8]/10 text-[#38bdf8] rounded-full text-sm font-medium">{totalItems}</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="text-muted hover:text-foreground transition p-1 hover:bg-[var(--text)]/5 rounded-lg">
+            <button aria-label="Close cart" onClick={() => setIsOpen(false)} className="text-muted hover:text-foreground transition p-1 hover:bg-[var(--text)]/5 rounded-lg">
               <X className="h-6 w-6" />
             </button>
           </div>
@@ -346,10 +346,10 @@ export default function Header() {
                       </Link>
                       <p className="text-[#38bdf8] font-bold text-lg mt-1">৳{item.price.toLocaleString()}</p>
                       <div className="flex items-center gap-2 mt-2">
-                        <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Minus className="h-3 w-3" /></button>
+                        <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Minus className="h-3 w-3" /></button>
                         <span className="text-base text-foreground w-6 text-center">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Plus className="h-3 w-3" /></button>
-                        <button onClick={() => removeItem(item.id)} className="ml-auto p-1 text-dim hover:text-red-400 transition"><Trash2 className="h-4 w-4" /></button>
+                        <button aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Plus className="h-3 w-3" /></button>
+                        <button aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.id)} className="ml-auto p-1 text-dim hover:text-red-400 transition"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </div>
                   </div>
@@ -376,7 +376,7 @@ export default function Header() {
       <div className={`fixed inset-0 z-[100] transition-all duration-300 ${open ? "opacity-100 visible" : "opacity-0 invisible"}`}>
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
         <div className={`absolute right-0 h-full w-72 bg-[var(--bg)] shadow-xl flex flex-col transition-all duration-300 border-l border-[#38bdf8]/20 ${open ? "translate-x-0" : "translate-x-full"}`} style={{ top: 0, paddingTop: "80px" }}>
-          <button onClick={() => setOpen(false)} className="absolute top-4 right-4 text-muted hover:text-foreground p-1"><X className="h-5 w-5" /></button>
+          <button aria-label="Close navigation" onClick={() => setOpen(false)} className="absolute top-4 right-4 text-muted hover:text-foreground p-1"><X className="h-5 w-5" /></button>
 
           <div className="flex flex-col gap-2 p-4">
             <Link href="/" onClick={() => setOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition text-base ${isActive("/") ? "bg-[#38bdf8]/15 text-[#38bdf8]" : "text-muted hover:text-foreground hover:bg-[var(--text)]/5"}`}>

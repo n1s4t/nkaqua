@@ -7,7 +7,6 @@ import {
   Fish,
   Waves,
   ChevronRight,
-  X,
   AlertTriangle,
   Leaf,
   Apple,
@@ -72,7 +71,7 @@ const categoryMeta: Record<
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const params = await searchParams;
   const categorySlug = params.category?.toLowerCase();
-  const subcategorySlug = params.subcategory?.toLowerCase();
+  const subcategorySlug = params.subcategory?.toLowerCase().replace(/^chikc-lids$/, 'cichlids');
 
   const activeCategory = categorySlug
     ? getCategoryFromSlug(categorySlug)

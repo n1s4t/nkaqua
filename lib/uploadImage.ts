@@ -1,4 +1,4 @@
-// Upload via Next.js API route (server-side, bypasses Storage RLS issues)
+// Authenticated, validated image upload; storage policies also enforce admin membership.
 export const uploadImage = async (file: File): Promise<string> => {
   const formData = new FormData();
   formData.append("files", file);

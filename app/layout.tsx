@@ -1,3 +1,5 @@
+import SiteAnalytics from "@/app/components/Analytics";
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
@@ -22,6 +24,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "NK Aqua",
   description: "Explore vibrant aquarium fish and build your underwater world.",
 };
@@ -47,6 +50,7 @@ export default function RootLayout({
               <main className="flex-1 pt-[88px]">{children}</main>
               <Footer />
               <FloatingWhatsApp />
+              <SiteAnalytics />
               <Toaster
                 position="top-right"
                 toastOptions={{

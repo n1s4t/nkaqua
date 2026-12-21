@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 export const SEED_PRODUCTS = [
   // Fish - Community Fish
   {
@@ -57,7 +58,7 @@ export const SEED_PRODUCTS = [
     subcategory: "Betta",
   },
 
-  // Fish - Chikc lids
+  // Fish - Cichlids
   {
     name: "Electric Yellow Cichlid",
     slug: "electric-yellow-cichlid",
@@ -65,7 +66,7 @@ export const SEED_PRODUCTS = [
     description: "Bright lemon-yellow cichlid from Lake Malawi. Peaceful for a cichlid and easy to breed. Adds a pop of sunshine to your tank.",
     image_urls: ["https://placehold.co/600x600/facc15/333333?text=Electric+Yellow"],
     category: "Fish",
-    subcategory: "Chikc lids",
+    subcategory: "Cichlids",
   },
   {
     name: "Red Zebra Cichlid",
@@ -74,7 +75,7 @@ export const SEED_PRODUCTS = [
     description: "Orange-red body with blue fin edges. Active and territorial mbuna species best kept in species-specific setups.",
     image_urls: ["https://placehold.co/600x600/f97316/ffffff?text=Red+Zebra"],
     category: "Fish",
-    subcategory: "Chikc lids",
+    subcategory: "Cichlids",
   },
 
   // Fish - Others
@@ -238,7 +239,7 @@ export const SEED_PRODUCTS = [
   },
 ];
 
-export async function seedProducts(supabaseClient: any) {
+export async function seedProducts(supabaseClient: SupabaseClient) {
   const { error } = await supabaseClient.from("products").insert(SEED_PRODUCTS);
   return { error };
 }

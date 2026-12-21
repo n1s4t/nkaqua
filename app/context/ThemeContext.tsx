@@ -1,71 +1,38 @@
-"use client";
-
-import { createContext, useContext, useEffect, useState } from "react";
-
-type Theme = "dark" | "light" | "system";
-
-interface ThemeContextType {
-  theme: Theme;
-  resolved: "dark" | "light";
-  setTheme: (t: Theme) => void;
-  toggle: () => void;
-}
-
+﻿"use client";
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+type Theme = 'dark' | 'light' | 'system';
+interface ThemeContextType { theme: Theme; resolved: 'dark' | 'light'; setTheme: (theme: Theme) => void; toggle: () => void; }
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
-  const [resolved, setResolved] = useState<"dark" | "light">("light");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem("nkaqua-theme") as Theme | null;
-    const initial = saved || "light";
-    setThemeState(initial);
-    applyTheme(initial);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    applyTheme(theme);
-  }, [theme, mounted]);
-
-  function applyTheme(t: Theme) {
-    const root = document.documentElement;
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = t === "system" ? systemDark : t === "dark";
-
-    setResolved(isDark ? "dark" : "light");
-
-    if (isDark) {
-      root.classList.remove("light");
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-      root.classList.add("light");
-    }
-  }
-
-  function setTheme(t: Theme) {
-    setThemeState(t);
-    localStorage.setItem("nkaqua-theme", t);
-  }
-
-  function toggle() {
-    const next = resolved === "dark" ? "light" : "dark";
-    setTheme(next);
-  }
-
-  return (
-    <ThemeContext.Provider value={{ theme, resolved, setTheme, toggle }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+let fallback: Theme = 'light';
+function getSnapshot() {
+  let theme: Theme = fallback;
+  try { const value = localStorage.getItem('nkaqua-theme'); if (value === 'dark' || value === 'light' || value === 'system') theme = value; } catch {}
+  const resolved = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
+  return `${theme}:${resolved}`;
 }
-
+function subscribe(listener: () => void) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  window.addEventListener('storage', listener);
+  window.addEventListener('nkaqua-theme-change', listener);
+  media.addEventListener('change', listener);
+  return () => { window.removeEventListener('storage', listener); window.removeEventListener('nkaqua-theme-change', listener); media.removeEventListener('change', listener); };
+}
+function setTheme(theme: Theme) {
+  fallback = theme;
+  try { localStorage.setItem('nkaqua-theme', theme); } catch {}
+  window.dispatchEvent(new Event('nkaqua-theme-change'));
+}
+export function ThemeProvider({children}: {children: React.ReactNode}) {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light:light');
+  const [theme, resolved] = snapshot.split(':') as [Theme, 'light'|'dark'];
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+    document.documentElement.classList.toggle('light', resolved === 'light');
+  }, [resolved]);
+  return <ThemeContext.Provider value={{theme, resolved, setTheme, toggle: () => setTheme(resolved === 'dark' ? 'light' : 'dark')}}>{children}</ThemeContext.Provider>;
+}
 export function useTheme() {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be inside ThemeProvider");
-  return ctx;
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error('useTheme must be inside ThemeProvider');
+  return context;
 }

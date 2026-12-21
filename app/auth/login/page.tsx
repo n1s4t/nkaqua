@@ -1,5 +1,6 @@
 "use client";
 
+import { safeReturnPath } from "@/lib/security";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,7 +26,7 @@ export default function LoginPage() {
       toast.error(error.message);
     } else {
       toast.success("Welcome back!");
-      router.push("/");
+      router.push(safeReturnPath(new URLSearchParams(window.location.search).get("next")));
       router.refresh();
     }
 
@@ -53,6 +54,8 @@ export default function LoginPage() {
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-dim" />
               <input
+                aria-label="Email address"
+                autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -65,6 +68,8 @@ export default function LoginPage() {
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-dim" />
               <input
+                aria-label="Password"
+                autoComplete="current-password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -74,6 +79,7 @@ export default function LoginPage() {
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-dim hover:text-muted transition"
               >

@@ -1,4 +1,5 @@
 "use client";
+import SafeImage from "@/app/components/SafeImage";
 
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -61,7 +62,7 @@ export default function FeaturedProducts({
                 <div className="glass-card rounded-2xl overflow-hidden hover:border-[var(--accent)]/30 transition-all duration-300 hover:-translate-y-1">
                   {/* Image */}
                   <div className="relative aspect-square overflow-hidden bg-[var(--bg-soft)]">
-                    <img
+                    <SafeImage
                       src={product.image_urls?.[0] || "/placeholder.svg"}
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
