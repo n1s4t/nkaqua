@@ -57,6 +57,9 @@ try {
   assert.match(stored.headers.get('content-type'),/image\/webp/);
 
   await page.goto(base+'/shop/neon-tetra');
+  const productImage = page.getByAltText('Neon Tetra', { exact: true }).first();
+  await productImage.evaluate(image => image.decode());
+  assert.equal(await productImage.evaluate(image => image.currentSrc.includes('/placeholder.svg')), false, 'upstream product image must load, not silently fall back');
   await page.getByRole('button',{name:'Add to Cart',exact:true}).click();
   await page.goto(base+'/cart');
   await page.getByRole('heading',{name:'Neon Tetra',exact:true}).waitFor();

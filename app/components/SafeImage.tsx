@@ -30,7 +30,7 @@ export default function SafeImage({ src, alt, fill, className, sizes, width, hei
         className={className}
         quality={quality}
         onError={() => setFailedSrc(src)}
-        unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/(atdghbqfiiqxtcgrnbns\.supabase\.co|placehold\.co)\//.test(imageSrc))}
+        unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/atdghbqfiiqxtcgrnbns\.supabase\.co\//.test(imageSrc))}
       />
     );
   }
@@ -44,7 +44,7 @@ export default function SafeImage({ src, alt, fill, className, sizes, width, hei
       className={className}
       quality={quality}
       onError={() => setFailedSrc(src)}
-      unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/(atdghbqfiiqxtcgrnbns\.supabase\.co|placehold\.co)\//.test(imageSrc))}
+      unoptimized={imageSrc.startsWith("data:") || (imageSrc.startsWith("http") && !/^https:\/\/atdghbqfiiqxtcgrnbns\.supabase\.co\//.test(imageSrc))}
     />
   );
 }
