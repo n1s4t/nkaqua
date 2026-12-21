@@ -1,10 +1,9 @@
-"use client";
+﻿"use client";
 import SafeImage from "@/app/components/SafeImage";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { uploadMultipleImages } from "@/lib/uploadImage";
 import { CATEGORIES } from "@/app/data/categories";
 import { SEED_PRODUCTS } from "@/app/data/seed-products";
 import {
@@ -40,7 +39,6 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
-  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -103,24 +101,17 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     }
   };
 
-  const handleImageUpload = async (files: FileList | File[]) => {
-    const fileArray = Array.from(files);
-    if (fileArray.length === 0) return;
-    setUploadingImages(true);
-    setError(null);
+  const addImageUrl = () => {
+    const raw = window.prompt("Paste an image URL (HTTPS only):")?.trim();
+    if (!raw) return;
     try {
-      const urls = await uploadMultipleImages(fileArray);
-      setForm((prev) => ({
-        ...prev,
-        imageUrls: [...prev.imageUrls, ...urls],
-      }));
-    } catch (err: unknown) {
-      setError((err instanceof Error ? err.message : "") || "Image upload failed");
-    } finally {
-      setUploadingImages(false);
+      const url = new URL(raw);
+      if (url.protocol !== 'https:' || !url.hostname.includes('.')) throw new Error();
+      setForm(prev => ({...prev, imageUrls: [...prev.imageUrls, url.toString()]}));
+    } catch {
+      setError('Enter a valid HTTPS image URL.');
     }
   };
-
   const removeImage = (index: number) => {
     setForm((prev) => ({
       ...prev,
@@ -270,7 +261,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
           <div className="glass-card p-5 flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Inventory Value</p>
-              <p className="text-3xl font-bold text-foreground">৳{totalValue.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-foreground">à§³{totalValue.toLocaleString()}</p>
             </div>
             <div className="h-12 w-12 bg-[var(--accent)]/10 rounded-full flex items-center justify-center border border-[var(--accent)]/20">
               <DollarSign className="h-6 w-6 text-[var(--accent)]" />
@@ -326,7 +317,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Price (৳)</label>
+                  <label className="block text-sm font-medium text-muted mb-1">Price (à§³)</label>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -391,45 +382,10 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
 
                 <div>
                   <label className="block text-sm font-medium text-muted mb-1">Images</label>
-                  <div
-                    className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition ${
-                      form.imageUrls.length > 0
-                        ? "border-[var(--accent)]/40 bg-[var(--accent)]/5"
-                        : "border-[var(--border)] hover:border-[var(--accent)]/40"
-                    }`}
-                    onClick={() => document.getElementById("multiFileInput")?.click()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const files = e.dataTransfer.files;
-                      if (files.length) handleImageUpload(files);
-                    }}
-                  >
-                    {uploadingImages ? (
-                      <div className="flex flex-col items-center gap-2 py-4">
-                        <Loader2 className="h-8 w-8 text-[var(--accent)] animate-spin" />
-                        <p className="text-sm text-muted">Uploading images...</p>
-                      </div>
-                    ) : (
-                      <div className="py-4">
-                        <Upload className="h-8 w-8 mx-auto text-dim mb-2" />
-                        <p className="text-muted text-sm">Click or drag & drop multiple images</p>
-                        <p className="text-dim text-xs mt-1">Up to 3 PNG, JPG or WebP images, 2 MB each and under 3 MB combined</p>
-                      </div>
-                    )}
-                    <input
-                      id="multiFileInput"
-                      type="file"
-                      hidden
-                      multiple
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => {
-                        const files = e.target.files;
-                        if (files && files.length) handleImageUpload(files);
-                      }}
-                    />
-                  </div>
-                  {form.imageUrls.length > 0 && (
+                  <button type="button" onClick={addImageUrl} className="w-full border-2 border-dashed rounded-xl p-6 text-center hover:border-[var(--accent)]/40 transition">
+                    <Upload className="h-8 w-8 mx-auto text-dim mb-2" />
+                    <span className="text-muted text-sm">Add image URL (HTTPS)</span>
+                  </button>                  {form.imageUrls.length > 0 && (
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       {form.imageUrls.map((url, idx) => (
                         <div key={idx} className="relative group">
@@ -474,7 +430,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   )}
                   <button
                     type="submit"
-                    disabled={loading || uploadingImages || form.imageUrls.length === 0}
+                    disabled={loading || form.imageUrls.length === 0}
                     className="flex-1 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white py-2 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loading ? (
@@ -541,13 +497,13 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                         <div>
                           <h3 className="font-medium text-foreground">{product.name}</h3>
                           <p className="text-sm text-[var(--accent)] font-semibold">
-                            ৳{product.price.toLocaleString()}
+                            à§³{product.price.toLocaleString()}
                           </p>
                           <p className="text-xs text-dim">/{product.slug}</p>
                           {product.category && (
                             <p className="text-xs text-muted mt-0.5">
                               {product.category}
-                              {product.subcategory && ` › ${product.subcategory}`}
+                              {product.subcategory && ` â€º ${product.subcategory}`}
                             </p>
                           )}
                           {product.image_urls && product.image_urls.length > 1 && (
@@ -584,3 +540,5 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     </div>
   );
 }
+
+
