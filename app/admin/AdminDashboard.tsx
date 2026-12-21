@@ -11,7 +11,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Upload,
   Package,
   DollarSign,
   Loader2,
@@ -101,13 +100,16 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     }
   };
 
+  const [imageUrl, setImageUrl] = useState("");
   const addImageUrl = () => {
-    const raw = window.prompt("Paste an image URL (HTTPS only):")?.trim();
+    const raw = imageUrl.trim();
     if (!raw) return;
     try {
       const url = new URL(raw);
       if (url.protocol !== 'https:' || !url.hostname.includes('.')) throw new Error();
       setForm(prev => ({...prev, imageUrls: [...prev.imageUrls, url.toString()]}));
+      setImageUrl("");
+      setError(null);
     } catch {
       setError('Enter a valid HTTPS image URL.');
     }
@@ -381,11 +383,17 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Images</label>
-                  <button type="button" onClick={addImageUrl} className="w-full border-2 border-dashed rounded-xl p-6 text-center hover:border-[var(--accent)]/40 transition">
-                    <Upload className="h-8 w-8 mx-auto text-dim mb-2" />
-                    <span className="text-muted text-sm">Add image URL (HTTPS)</span>
-                  </button>                  {form.imageUrls.length > 0 && (
+                  <label htmlFor="image-url" className="block text-sm font-medium text-muted mb-1">Image URL</label>
+                  <div className="flex gap-2">
+                    <input id="image-url" type="text" inputMode="url" value={imageUrl}
+                      onChange={event => setImageUrl(event.target.value)}
+                      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addImageUrl(); } }}
+                      placeholder="https://example.com/fish.jpg"
+                      className="min-w-0 flex-1 px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl text-foreground outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                    <button type="button" onClick={addImageUrl} disabled={!imageUrl.trim()}
+                      className="px-4 py-2 rounded-xl bg-[var(--accent)] text-white disabled:opacity-50">Add</button>
+                  </div>
+                  {form.imageUrls.length > 0 && (
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       {form.imageUrls.map((url, idx) => (
                         <div key={idx} className="relative group">
