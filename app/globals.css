@@ -245,3 +245,45 @@ body {
 .image-dialog::backdrop { background: var(--overlay); }
 
 .image-dialog :focus-visible { outline-color: white; }
+
+@theme inline {
+  --font-geist: var(--geist-face), sans-serif;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#aquarium { height: 100dvh; min-height: 510px; }
+#aquarium .hero-copy { height: calc(max(100dvh, 510px) - 80px); }
+#categories { scroll-margin-top: 92px; }
+.hero-shade {
+  background: linear-gradient(to bottom, #0007, transparent 28%, transparent 58%, #0008),
+              linear-gradient(to right, #0007, transparent 80%);
+}
+.video-nav {
+  --text: white;
+  --text-muted: #ffffffce;
+  --accent: white;
+  --bg-elevated: #ffffff20;
+  background: linear-gradient(#0009, transparent);
+}
+.video-nav nav { margin-right: auto; margin-left: clamp(12px, 3vw, 48px); }
+.video-nav nav a { color: #fffc; background: transparent; }
+.video-nav nav a:hover, .video-nav nav a[aria-current] { color: white; }
+.video-nav .theme-toggle, .video-nav .theme-system { background: transparent; border: none; color: white; }
+.video-nav .glass-strong { background: #111827; --text: white; --text-muted: #cbd5e1; --danger: #fda4af; }
+.video-nav :focus-visible, #mobile-nav :focus-visible, #aquarium :focus-visible { outline-color: white; }
+body:has(.video-nav) a[aria-label="Contact NK Aqua on WhatsApp"] { display: none; }
+@media (max-width: 767px) {
+  .hero-shade { background: linear-gradient(#0009, #0003 45%, #000b), linear-gradient(90deg, #0006, transparent); }
+}
+@media (max-height: 640px) {
+  #aquarium .hero-copy { padding-block: 24px; }
+  #hero-title { font-size: clamp(30px, 7vh, 46px); }
+  #aquarium button { bottom: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #aquarium *, #mobile-nav * { animation: none !important; transition-delay: 0s !important; }
+}

@@ -12,15 +12,12 @@ import {
   X,
   ChevronDown,
   ShoppingCart,
-  ShoppingBag,
   User,
   LogOut,
   Minus,
   Plus,
   Trash2,
   ArrowRight,
-  Home,
-  Phone,
 } from "lucide-react";
 
 export default function Header() {
@@ -48,7 +45,7 @@ export default function Header() {
     if (!panel) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(node => node.getClientRects().length && getComputedStyle(node).visibility === "visible");
-    const frame = requestAnimationFrame(() => focusable()[0]?.focus());
+    const frame = requestAnimationFrame(() => focusable()[0]?.focus({ preventScroll: true }));
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKey = (event: KeyboardEvent) => {
@@ -69,7 +66,7 @@ export default function Header() {
       cancelAnimationFrame(frame);
       document.body.style.overflow = oldOverflow;
       document.removeEventListener("keydown", handleKey);
-      previous?.focus();
+      previous?.focus({ preventScroll: true });
     };
   }, [isOpen, open, setIsOpen]);
 
@@ -82,14 +79,35 @@ export default function Header() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [userOpen]);
 
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 768px)");
+    const close = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", close);
+    const hero = document.getElementById("aquarium");
+    const observer = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting), { rootMargin: "-80px 0px 0px" });
+    if (hero) observer.observe(hero);
+    return () => {
+      observer.disconnect();
+      desktop.removeEventListener("change", close);
+    };
+  }, [pathname]);
+
+  const overVideo = pathname === "/" && !pastHero;
+  const links = [
+    { href: "/", text: "Home" },
+    { href: "/shop", text: "Shop" },
+    { href: "/#categories", text: "Categories" },
+    { href: "/contact", text: "Contact" },
+  ];
   const isActive = (path: string) => pathname === path;
 
   return (
     <>
-      <header className="fixed top-0 left-0 w-full z-50 h-[72px] bg-bg-soft border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
+      <header className={`fixed top-0 left-0 w-full z-50 ${overVideo || open ? "video-nav font-geist h-20" : "h-[72px] bg-bg-soft border-b border-border"}`}>
+        <div className={`h-full flex items-center justify-between ${overVideo || open ? "px-6 py-5 md:px-12 lg:px-16" : "max-w-7xl mx-auto px-4 md:px-6"}`}>
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2 group shrink-0" aria-label="NK Aqua home">
             <div className="relative h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center shadow-lg transition-all duration-300 border border-border">
               <SafeImage
                 src="/logo.jpeg"
@@ -100,25 +118,22 @@ export default function Header() {
               />
             </div>
             <div className="hidden min-[360px]:block">
-              <span className="text-xl font-bold text-foreground tracking-tight">
+              <span className="text-lg sm:text-xl font-semibold text-foreground tracking-tight">
                 NK <span className="text-[var(--accent)]">Aqua</span>
               </span>
             </div>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-2">
-            {[
-              { href: "/", text: "Home" },
-              { href: "/shop", text: "Shop" },
-              { href: "/contact", text: "Contact" },
-            ].map(({ href, text }) => {
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-2">
+            {links.map(({ href, text }) => {
               const active = href === "/shop" ? pathname.startsWith("/shop") : isActive(href);
-              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${active ? "bg-accent/10 text-accent" : "text-muted hover:bg-bg-elevated hover:text-foreground"}`}>{text}</Link>;
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`rounded-lg px-1 lg:px-3 py-2 text-sm font-medium transition-colors ${active ? "bg-accent/10 text-accent" : "text-muted hover:bg-bg-elevated hover:text-foreground"}`}>{text}</Link>;
             })}
           </nav>
 
           {/* Right Actions */}
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-1 lg:gap-2">
+            {overVideo && <Link href="https://wa.me/8801576520009" className="hidden lg:block rounded-lg bg-white px-5 py-2 text-sm font-medium text-black transition-transform hover:scale-105">Let&apos;s Talk</Link>}
             {/* Theme Toggle */}
             <ThemeToggle />
 
@@ -178,8 +193,8 @@ export default function Header() {
           </div>
 
           {/* Mobile */}
-          <div className="flex lg:hidden items-center gap-2">
-            <ThemeToggle />
+          <div className="flex md:hidden items-center gap-1">
+            <div className={open ? "hidden" : "flex items-center gap-1"}><ThemeToggle />
             <button aria-label={`Open cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`} aria-expanded={isOpen} aria-controls="cart-drawer" onClick={() => setIsOpen(true)} className="relative p-2 text-muted">
               <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
@@ -188,8 +203,10 @@ export default function Header() {
                 </span>
               )}
             </button>
-            <button aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(!open)} className="p-2 text-muted hover:text-foreground transition rounded-xl hover:bg-[var(--text)]/5">
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </div>
+            <button aria-label={open ? "Close navigation" : "Toggle navigation"} aria-controls="mobile-nav" aria-expanded={open} onClick={() => setOpen(!open)} className="relative z-50 grid size-10 place-items-center text-foreground transition-transform active:scale-90">
+              <Menu className={`absolute transition-all duration-300 ${open ? "rotate-90 scale-75 opacity-0" : ""}`} />
+              <X className={`absolute transition-all duration-300 ${open ? "" : "-rotate-90 scale-75 opacity-0"}`} />
             </button>
           </div>
         </div>
@@ -258,40 +275,17 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      <div className={`fixed inset-0 z-[100] transition-all duration-300 ${open ? "opacity-100 visible" : "opacity-0 invisible"}`}>
-        <div className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setOpen(false)} />
-        <div ref={mobilePanel} role="dialog" aria-label="Navigation" aria-modal={open || undefined} inert={!open} className={`absolute right-0 h-full w-72 bg-[var(--bg)] shadow-xl flex flex-col transition-all duration-300 border-l border-border ${open ? "translate-x-0" : "translate-x-full"}`} style={{ top: 0, paddingTop: "80px" }}>
-          <button aria-label="Close navigation" onClick={() => setOpen(false)} className="absolute top-4 right-4 text-muted hover:text-foreground p-1"><X className="h-5 w-5" /></button>
-
-          <div className="flex flex-col gap-2 p-4">
-            <Link href="/" onClick={() => setOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition text-base ${isActive("/") ? "bg-[var(--accent)]/15 text-[var(--accent)]" : "text-muted hover:text-foreground hover:bg-[var(--text)]/5"}`}>
-              <Home className="h-5 w-5" /> Home
-            </Link>
-            <Link href="/shop" onClick={() => setOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition text-base ${isActive("/shop") ? "bg-[var(--accent)]/15 text-[var(--accent)]" : "text-muted hover:text-foreground hover:bg-[var(--text)]/5"}`}>
-              <ShoppingBag className="h-5 w-5" /> Shop
-            </Link>
-            <Link href="/contact" onClick={() => setOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition text-base ${isActive("/contact") ? "bg-[var(--accent)]/15 text-[var(--accent)]" : "text-muted hover:text-foreground hover:bg-[var(--text)]/5"}`}>
-              <Phone className="h-5 w-5" /> Contact
-            </Link>
-
-            <div className="border-t border-[var(--text)]/10 pt-4 mt-2 space-y-3">
-              {user ? (
-                <>
-                  <div className="flex items-center gap-3 px-4">
-                    <div className="h-10 w-10 rounded-full bg-primary hover:bg-primary-hover flex items-center justify-center"><User className="h-5 w-5 text-white" /></div>
-                    <div><p className="text-base text-foreground font-medium">{user.email?.split("@")[0]}</p><p className="text-sm text-dim truncate max-w-[180px]">{user.email}</p></div>
-                  </div>
-                  <button onClick={() => { signOut(); setOpen(false); }} className="flex items-center gap-2 text-danger hover:text-danger transition text-base px-4 py-2"><LogOut className="h-4 w-4" /> Sign Out</button>
-                </>
-              ) : (
-                <div className="space-y-2 px-4">
-                  <Link href="/auth/login" onClick={() => setOpen(false)} className="block w-full text-center py-2.5 border border-[var(--text)]/10 rounded-xl text-muted hover:text-foreground hover:bg-[var(--text)]/5 transition text-base">Sign In</Link>
-                  <Link href="/auth/signup" onClick={() => setOpen(false)} className="block w-full text-center py-2.5 bg-primary hover:bg-primary-hover text-white rounded-xl font-medium text-base">Get Started</Link>
-                </div>
-              )}
-            </div>
+      <div ref={mobilePanel} id="mobile-nav" role="dialog" aria-label="Navigation" aria-modal={open || undefined} inert={!open}
+        className={`fixed inset-x-0 top-0 z-[45] overflow-hidden bg-black/98 font-geist text-white backdrop-blur-xl transition-[height,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${open ? "h-screen h-dvh opacity-100" : "h-0 opacity-0 pointer-events-none"}`}>
+        <div className={`flex h-full flex-col justify-center-safe gap-5 overflow-y-auto px-8 pt-24 pb-8 transition-all duration-500 ${open ? "translate-y-0 opacity-100 delay-100" : "translate-y-8 opacity-0"}`}>
+          {links.map(({ href, text }) => <Link key={href} href={href} onClick={() => setOpen(false)} className="shrink-0 text-3xl font-medium text-white/90 hover:text-white">{text}</Link>)}
+          <div className="flex flex-wrap items-center gap-5 text-sm text-white/80">
+            {user ? <button onClick={() => { signOut(); setOpen(false); }}>Sign Out</button> : <>
+              <Link href="/auth/login" onClick={() => setOpen(false)}>Sign In</Link>
+              <Link href="/auth/signup" onClick={() => setOpen(false)}>Get Started</Link>
+            </>}
           </div>
+          <a href="https://wa.me/8801576520009" onClick={() => setOpen(false)} className="mt-6 self-start rounded-full bg-white px-8 py-3.5 text-base font-medium text-black transition-transform hover:scale-105">Let&apos;s Talk</a>
         </div>
       </div>
     </>

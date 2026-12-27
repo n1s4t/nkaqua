@@ -1,14 +1,13 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import Reef from "./components/Reef";
-import styles from "./components/Reef.module.css";
+import VideoHero from "./components/VideoHero";
 import { cachedCatalogRead } from "@/lib/redis-cache";
 import { supabase } from "@/lib/supabase";
 import { CATALOG_CARD_FIELDS } from "@/lib/catalog";
 import CategoryLinks from "./components/CategoryLinks";
 import ProductGrid from "./components/ProductGrid";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default async function Home() {
   const { data: products, error } = await cachedCatalogRead(["home"], () => supabase
@@ -19,32 +18,22 @@ export default async function Home() {
     .limit(8));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <section className={`${styles.hero} mt-5 mb-9 rounded-2xl`}>
-        <Reef />
-        <div className="px-5 pt-7 pb-[70vw] sm:px-9 sm:pb-[52vw] md:w-[52%] md:py-14 lg:py-20 lg:px-14">
-          <p className="text-sm font-medium text-cyan-200">Aquarium store · Bangladesh</p>
-          <h1 className="font-display mt-4 text-balance text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">Bring your aquarium to life.</h1>
-          <p className="mt-5 max-w-sm text-slate-200">Shop live fish, aquatic plants, food and aquarium supplies in one place.</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="/shop" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover">Shop all products <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-400 bg-slate-950/30 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><MessageCircle aria-hidden="true" className="size-4" /> Contact us</Link>
+    <>
+      <VideoHero />
+      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+        <section id="categories" aria-labelledby="categories-heading" className="mb-10">
+          <h2 id="categories-heading" className="mb-4 text-2xl font-semibold text-foreground">Shop by category</h2>
+          <CategoryLinks />
+        </section>
+
+        <section aria-labelledby="arrivals-heading" className="mb-12">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="arrivals-heading" className="text-2xl font-semibold text-foreground">New arrivals</h2>
+            <Link href="/shop" className="inline-flex items-center gap-1 text-accent hover:underline font-medium">View all <ArrowRight aria-hidden="true" className="size-4" /></Link>
           </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="categories-heading" className="mb-10">
-        <h2 id="categories-heading" className="mb-4 text-2xl font-semibold text-foreground">Shop by category</h2>
-        <CategoryLinks />
-      </section>
-
-      <section aria-labelledby="arrivals-heading" className="mb-12">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="arrivals-heading" className="text-2xl font-semibold text-foreground">New arrivals</h2>
-          <Link href="/shop" className="inline-flex items-center gap-1 text-accent hover:underline font-medium">View all <ArrowRight aria-hidden="true" className="size-4" /></Link>
-        </div>
-        {error ? <p className="rounded-xl border border-border bg-surface p-5 text-muted">Products are temporarily unavailable. Please try again shortly.</p> : <ProductGrid products={products ?? []} />}
-      </section>
-    </div>
+          {error ? <p className="rounded-xl border border-border bg-surface p-5 text-muted">Products are temporarily unavailable. Please try again shortly.</p> : <ProductGrid products={products ?? []} />}
+        </section>
+      </div>
+    </>
   );
 }

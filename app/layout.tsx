@@ -1,7 +1,7 @@
 import SiteAnalytics from "@/app/components/Analytics";
 import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import { Plus_Jakarta_Sans, Playfair_Display, Geist } from "next/font/google";
 import "./globals.css";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
@@ -11,6 +11,8 @@ import { AuthProvider } from "@/app/context/AuthContext";
 import { ThemeProvider } from "@/app/context/ThemeContext";
 import { Toaster } from "sonner";
 import { themeBootstrap } from "@/lib/theme";
+
+const geist = Geist({ variable: "--geist-face", subsets: ["latin"], weight: "variable", preload: false });
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -40,7 +42,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${playfair.variable} h-full antialiased`}
+      className={`${geist.variable} ${jakarta.variable} ${playfair.variable} h-full antialiased`}
     >
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body
