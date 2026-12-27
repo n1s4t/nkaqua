@@ -33,3 +33,15 @@ Test with an authorized staging mailbox. Check desktop signup and mobile confirm
 If the provider accepts the existing mailbox, verify the address under Brevo Senders and confirm transactional sending is enabled. A free mailbox may appear as a provider-rewritten sender. Use the display name NK Aqua. Under SMTP & API, generate a dedicated SMTP key. Enter smtp-relay.brevo.com, the STARTTLS port shown by Brevo (usually 587), SMTP login and SMTP key in Supabase's custom SMTP panel. Use the verified sender and disable tracking for account mail. Test with a controlled recipient before opening registration. Set rate limits below the smaller of the provider and Supabase quotas. Never put SMTP credentials in Vercel public variables or the repository.
 
 Free-plan comparison at review time: Brevo 300 sends per day, Mailjet 200 per day, Mailtrap 150 per day and 4,000 per month, Resend 100 per day. Verify current terms and account approval before connecting. No third-party address validation service is necessary. Supabase verifies mailbox possession.
+
+## Automated Brevo configuration for the store owner
+
+The dashboard method above requires no Supabase management token. Alternatively, run the following from a trusted local checkout with Node 24. Do not use a public build, a shared shell or a CI log for setup. Store NK_SENDER_EMAIL, BREVO_SMTP_LOGIN, BREVO_SMTP_KEY and SUPABASE_ACCESS_TOKEN in a private environment file outside the repository. Use a temporary token limited to reading and updating Auth configuration for the NK Aqua project. Do not use a service-role key. Keep a private copy of the current SMTP and Auth configuration for rollback.
+
+```sh
+node --test scripts/configure-brevo.test.mjs
+node --env-file=../nk-mail.env scripts/configure-brevo.mjs
+node --env-file=../nk-mail.env scripts/configure-brevo.mjs --apply
+```
+
+The default dry run checks the project configuration. The second mode changes only SMTP and leaves the existing templates in place. Confirm the existing links work before sending to customers. If another custom relay is present, the script stops unless NK_REPLACE_SMTP=1 is set. The script will also stop if a Send Email hook is active. Once the public routes are deployed, add --branded to both configuration commands to activate the NK Aqua templates. Check the public pages manually too. Verify an actual test signup, resend and reset before rollout. Revoke the management token after use. To roll back, restore previous SMTP and templates from the dashboard and revoke the unused Brevo key.
