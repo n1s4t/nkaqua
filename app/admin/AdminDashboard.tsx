@@ -131,6 +131,15 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     setForm({ ...form, price: rawValue });
   };
 
+  const refreshCatalogCache = async () => {
+    try {
+      const response = await fetch("/api/catalog/invalidate", { method: "POST" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -166,9 +175,11 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
         setSuccess("Product published successfully!");
       }
 
+      const refreshed = await refreshCatalogCache();
       setForm({ name: "", slug: "", price: "", description: "", imageUrls: [], category: "", subcategory: "" });
       setEditingId(null);
       await fetchProducts();
+      if (!refreshed) setError("Product saved. Public cache refresh failed; changes may take up to a minute to appear.");
     } catch (err: unknown) {
       setError((err instanceof Error ? err.message : "") || "Failed to save product");
     } finally {
@@ -196,8 +207,10 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     try {
       const { error } = await supabase.from("products").delete().eq("id", id);
       if (error) throw error;
+      const refreshed = await refreshCatalogCache();
       await fetchProducts();
       setSuccess("Product deleted.");
+      if (!refreshed) setError("Product deleted. Public cache refresh failed; changes may take up to a minute to appear.");
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
       alert("Delete failed: " + (err instanceof Error ? err.message : "Please retry"));
@@ -218,7 +231,9 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
       const { error } = await supabase.from("products").insert(SEED_PRODUCTS);
       if (error) throw error;
       setSuccess("Demo products added successfully!");
+      const refreshed = await refreshCatalogCache();
       await fetchProducts();
+      if (!refreshed) setError("Products saved. Public cache refresh failed; changes may take up to a minute to appear.");
     } catch (err: unknown) {
       setError((err instanceof Error ? err.message : "") || "Failed to seed demo data. Make sure category/subcategory columns exist.");
     } finally {

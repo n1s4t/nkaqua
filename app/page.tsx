@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import Image from "next/image";
+import { cachedCatalogRead } from "@/lib/redis-cache";
 import { supabase } from "@/lib/supabase";
 import { CATALOG_CARD_FIELDS } from "@/lib/catalog";
 import CategoryLinks from "./components/CategoryLinks";
@@ -9,12 +10,12 @@ import ProductGrid from "./components/ProductGrid";
 import { ArrowRight, MessageCircle } from "lucide-react";
 
 export default async function Home() {
-  const { data: products, error } = await supabase
+  const { data: products, error } = await cachedCatalogRead(["home"], () => supabase
     .from("products")
     .select(CATALOG_CARD_FIELDS)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(8);
+    .limit(8));
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">

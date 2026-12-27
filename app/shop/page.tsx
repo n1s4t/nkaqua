@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { cachedCatalogRead } from "@/lib/redis-cache";
 import { supabase } from "@/lib/supabase";
 import ProductGrid from "@/app/components/ProductGrid";
 import { CATEGORIES, CATEGORY_SLUGS, categoryLabel, subcategoryLabel } from "@/app/data/categories";
@@ -19,7 +20,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   else if (sort === "name") query = query.order("name", { ascending: true });
   else query = query.order("created_at", { ascending: false });
   // Read one extra row to know whether there is a next page without an expensive total count.
-  const { data, error } = await query.order("id", { ascending: false }).range(from, from + PAGE_SIZE);
+  const { data, error } = await cachedCatalogRead(["shop", activeCategory ?? "", activeSubcategory ?? "", sort, page],
+    () => query.order("id", { ascending: false }).range(from, from + PAGE_SIZE),
+    !q && page <= 3);
   const products = (data ?? []).slice(0, PAGE_SIZE);
   const hasNext = (data?.length ?? 0) > PAGE_SIZE;
   const label = activeSubcategory ? subcategoryLabel(activeSubcategory) : activeCategory ? categoryLabel(activeCategory) : "All products";

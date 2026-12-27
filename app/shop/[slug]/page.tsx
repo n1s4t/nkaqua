@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 
+import { cachedCatalogRead } from "@/lib/redis-cache";
 import { cache } from "react";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { CATALOG_FIELDS } from "@/lib/catalog";
 import { categoryLabel, subcategoryLabel } from "@/app/data/categories";
 import { supabase } from "@/lib/supabase";
@@ -14,8 +16,21 @@ import { siteUrl } from "@/lib/site";
 import { Metadata } from "next";
 import { Fish, Tag, ArrowLeft } from "lucide-react";
 
+type ProductDetails = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  description: string;
+  image_urls: string[];
+  category: string | null;
+  subcategory: string | null;
+};
+
 // React shares this catalog read between the page and metadata for the same request.
-const getProduct = cache(async (slug: string) => supabase.from("products").select(CATALOG_FIELDS).eq("slug", slug).maybeSingle());
+const getProduct = cache(async (slug: string) => cachedCatalogRead<ProductDetails, PostgrestError>(["product", slug],
+  () => supabase.from("products").select(CATALOG_FIELDS).eq("slug", slug).maybeSingle(),
+  /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 160));
 
 export async function generateMetadata({
   params,
@@ -48,12 +63,12 @@ export default async function ProductPage({
   const baseUrl = siteUrl;
   const productUrl = `${baseUrl}/shop/${product.slug}`;
 
-  const { data: relatedProducts } = product.category ? await supabase
+  const { data: relatedProducts } = product.category ? await cachedCatalogRead(["related", product.category, product.id], () => supabase
     .from("products")
     .select("id, name, slug, price, image_urls")
     .eq("category", product.category)
     .neq("id", product.id)
-    .limit(4) : { data: [] };
+    .limit(4)) : { data: [] };
 
   return (
     <section className="min-h-screen bg-[var(--bg)] py-12 px-4 md:py-24">

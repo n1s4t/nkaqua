@@ -40,4 +40,17 @@ Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` before c
 
 ## Catalog layout
 
-Category labels are presentation-only. Keep the current Supabase values and existing query-string slugs when editing labels. Public catalog queries select the fields used by cards and page through 24 products at a time, without counting the entire table. Search and ordering run on the database. The homepage shows eight recent products and does not automatically rotate images. Product data remains live rather than being cached across requests.
+Category labels are presentation-only. Keep the current Supabase values and existing query-string slugs when editing labels. Public catalog queries select the fields used by cards and page through 24 products at a time, without counting the entire table. Search and ordering run on the database. The homepage shows eight recent products and does not automatically rotate images. ## Optional Redis catalog cache
+
+Use a Redis database with the Upstash HTTPS REST API (for example, through the Vercel Marketplace). Set these **server-only** environment variables in Vercel for the intended environment and redeploy:
+
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN` (read/write token, not read-only)
+
+For local development place both in the ignored `.env.local`. Never prefix them with `NEXT_PUBLIC_`, put them in a repository, or share them in chat. Keep the Redis region close to the Vercel runtime and database. No extra runtime dependency is required. Without both valid settings, catalog reads go directly to Supabase.
+
+The cache holds only public product-card data, product details and related products, with a maximum TTL of 60 seconds. The homepage and the first three pages of each standard category/sort combination are cached; arbitrary searches and deeper pages bypass Redis to avoid uncontrolled cache growth. Missing individual products, database errors, oversized entries, user sessions, admin reads, cart contents and order information are never cached. Redis commands have a 350 ms deadline; unavailable Redis falls back to Supabase, with a brief per-instance retry cooldown. Supabase remains the source of truth.
+
+After a successful add, edit, delete or demo seed through the admin UI, the authenticated, same-origin invalidation endpoint rotates the catalog generation. An older in-flight read cannot serve its old generation on a later request. No Redis-wide flush is performed. The cache is isolated by Supabase project, Vercel environment and optional `REDIS_CACHE_NAMESPACE`. Changes made directly in Supabase, in a different cache namespace, or where invalidation fails become visible when the cached entries expire. Already-open pages and carts are not automatically refreshed; order prices and availability are confirmed by the store.
+
+Run the test suite to verify hits, misses, expiration, outage fallback and invalidation before enabling Redis. After provisioning, monitor Redis command usage and Supabase request counts, and verify an admin edit in the preview before enabling production. Do not create a paid instance without approval.
