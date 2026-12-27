@@ -240,7 +240,7 @@ export default function Header() {
                 {items.map((item) => (
                   <div key={item.id} className="glass-card rounded-xl p-3 flex gap-3">
                     <Link href={`/shop/${item.slug}`} onClick={() => setIsOpen(false)}>
-                      <div className="relative h-20 w-20 rounded-lg overflow-hidden bg-bg-soft flex-shrink-0">
+                      <div className="relative size-12 min-[380px]:size-20 rounded-lg overflow-hidden bg-bg-soft flex-shrink-0">
                         <SafeImage src={item.image} alt={item.name} fill className="object-cover" />
                       </div>
                     </Link>
@@ -249,11 +249,11 @@ export default function Header() {
                         <h4 className="text-lg font-semibold text-foreground truncate hover:text-[var(--accent)] transition">{item.name}</h4>
                       </Link>
                       <p className="text-[var(--accent)] font-bold text-lg mt-1">৳{item.price.toLocaleString()}</p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 rounded bg-bg-soft border border-border text-muted hover:text-[var(--accent)] transition"><Minus className="h-3 w-3" /></button>
+                      <div className="flex items-center gap-1 mt-2">
+                        <button disabled={item.quantity <= 1} aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="grid size-11 place-items-center disabled:opacity-40 rounded bg-bg-soft border border-border text-muted hover:text-[var(--accent)] transition"><Minus className="h-3 w-3" /></button>
                         <span className="text-base text-foreground w-6 text-center">{item.quantity}</span>
-                        <button aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 rounded bg-bg-soft border border-border text-muted hover:text-[var(--accent)] transition"><Plus className="h-3 w-3" /></button>
-                        <button aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.id)} className="ml-auto p-1 text-dim hover:text-danger transition"><Trash2 className="h-4 w-4" /></button>
+                        <button disabled={item.quantity >= 999} aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="grid size-11 place-items-center disabled:opacity-40 rounded bg-bg-soft border border-border text-muted hover:text-[var(--accent)] transition"><Plus className="h-3 w-3" /></button>
+                        <button aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.id)} className="ml-auto grid size-11 place-items-center text-dim hover:text-danger transition"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </div>
                   </div>

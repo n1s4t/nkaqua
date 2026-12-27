@@ -1,25 +1,21 @@
 "use client";
 
+import AddToCartButton from "./AddToCartButton";
+import type { ComponentProps } from "react";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
 interface WhatsAppButtonProps {
-  productName: string;
-  price: number;
-  description: string;
+  product: ComponentProps<typeof AddToCartButton>["product"];
   productUrl: string;
 }
 
-export default function WhatsAppButton({
-  productName,
-  price,
-  description,
-  productUrl,
-}: WhatsAppButtonProps) {
-  const [quantity, setQuantity] = useState(1);
-
-  const increaseQty = () => setQuantity((q) => q + 1);
-  const decreaseQty = () => setQuantity((q) => (q > 1 ? q - 1 : 1));
+export default function PurchaseOptions({ product, productUrl }: WhatsAppButtonProps) {
+  const { name: productName, price, description } = product;
+  const [input, setInput] = useState("1");
+  const quantity = Math.max(1, Math.min(999, Number(input) || 1));
+  const increaseQty = () => setInput(String(quantity + 1));
+  const decreaseQty = () => setInput(String(quantity - 1));
 
   const handleWhatsAppClick = () => {
     const totalPrice = price * quantity;
@@ -41,35 +37,39 @@ export default function WhatsAppButton({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
-        <label className="text-muted font-medium text-sm">Quantity:</label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="purchase-quantity" className="text-muted font-medium text-sm">Quantity</label>
         <div className="flex items-center bg-bg-soft border border-border rounded-xl overflow-hidden">
           <button
             type="button"
             aria-label="Decrease quantity"
-            onClick={decreaseQty}
-            className="px-3 py-2 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
+            disabled={quantity <= 1} onClick={decreaseQty}
+            className="grid size-11 place-items-center disabled:opacity-40 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
           >
             <Minus className="h-4 w-4" />
           </button>
           <input
             aria-label="Quantity"
-            type="number"
-            min="1"
-            value={quantity}
-            onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+            id="purchase-quantity"
+            inputMode="numeric"
+            maxLength={3}
+            value={input}
+            onBlur={() => setInput(String(quantity))}
+            onChange={e => setInput(e.target.value.replace(/[^0-9]/g, ""))}
             className="w-16 text-center bg-transparent border-x border-border py-2 outline-none text-foreground"
           />
           <button
             type="button"
             aria-label="Increase quantity"
-            onClick={increaseQty}
-            className="px-3 py-2 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
+            disabled={quantity >= 999} onClick={increaseQty}
+            className="grid size-11 place-items-center disabled:opacity-40 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
       </div>
+      <p aria-live="polite" className="flex justify-between gap-2 text-muted">Subtotal <strong className="text-foreground">৳{(price * quantity).toLocaleString()}</strong></p>
+      <AddToCartButton product={product} quantity={quantity} />
       <button
         onClick={handleWhatsAppClick}
         className="w-full bg-whatsapp hover:bg-whatsapp-hover text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg"

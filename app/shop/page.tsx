@@ -39,18 +39,18 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <Link className={filterLink(!activeSubcategory)} aria-current={!activeSubcategory ? "page" : undefined} prefetch={false} href={catalogHref(filters, { activeSubcategory: undefined, page: 1 })}>All {categoryLabel(activeCategory).toLowerCase()}</Link>
         {CATEGORIES[activeCategory].map(sub => <Link key={sub} className={filterLink(activeSubcategory === sub)} aria-current={activeSubcategory === sub ? "page" : undefined} prefetch={false} href={catalogHref(filters, { activeSubcategory: sub, page: 1 })}>{subcategoryLabel(sub)}</Link>)}
       </nav>}
-      <form method="get" action="/shop" className="mt-5 grid items-end gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:p-4">
+      <form method="get" action="/shop" className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:p-4">
         {activeCategory && <input type="hidden" name="category" value={CATEGORY_SLUGS[activeCategory]} />}
         {activeSubcategory && <input type="hidden" name="subcategory" value={activeSubcategory.toLowerCase().replace(/\s+/g, "-")} />}
-        <label className="min-w-0 text-sm font-medium text-muted">Search products<input name="q" type="search" defaultValue={q} maxLength={100} placeholder="Search by product name" className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-foreground" /></label>
-        <label className="text-sm font-medium text-muted">Sort by<select name="sort" defaultValue={sort} className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-foreground">{Object.entries(SORT_OPTIONS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
+        <label className="col-span-2 sm:col-span-1 min-w-0 text-sm font-medium text-muted">Search products<input name="q" type="search" defaultValue={q} maxLength={100} placeholder="Search by product name" className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-base text-foreground" /></label>
+        <label className="text-sm font-medium text-muted">Sort by<select name="sort" defaultValue={sort} className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-base text-foreground">{Object.entries(SORT_OPTIONS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
         <button type="submit" className="inline-flex h-11 justify-center items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover"><Search aria-hidden="true" className="size-4" /> Apply</button>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2 my-5">
         <p className="text-sm text-muted">{error ? "Catalog unavailable" : products.length ? `Showing ${from + 1}–${from + products.length}${q ? ` for “${q}”` : ""}` : "No matching products"}</p>
-        {(q || activeCategory || activeSubcategory || sort !== "newest") && <Link href="/shop" className="text-sm text-accent hover:underline">Clear filters</Link>}
+        {(q || activeCategory || activeSubcategory || sort !== "newest") && <Link href="/shop" className="inline-flex items-center min-h-11 text-sm text-accent hover:underline">Clear filters</Link>}
       </div>
-      {error ? <div role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-muted">We couldn&apos;t load products. Please try again shortly.</div> : <ProductGrid products={products} />}
+      {error ? <div role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-muted">We couldn&apos;t load products. <a className="underline" href={catalogHref(filters)}>Try again</a></div> : <ProductGrid products={products} query={catalogHref(filters).slice("/shop".length)} />}
       {!error && (page > 1 || hasNext) && <nav aria-label="Catalog pagination" className="mt-8 flex items-center justify-center gap-3">
         {page > 1 && <Link href={catalogHref(filters, { page: page - 1 })} prefetch={false} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-control-border px-4 text-foreground hover:bg-bg-elevated"><ChevronLeft className="size-4" aria-hidden="true" /> Previous</Link>}
         <span className="text-sm text-muted">Page {page}</span>

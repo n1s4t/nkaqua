@@ -78,11 +78,11 @@ export default function CartPage() {
 
                 <div className="flex items-center gap-3 ml-auto">
                   <div className="flex items-center gap-2 bg-bg-soft/80 rounded-xl border border-border">
-                    <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-2 hover:text-[var(--accent)] transition text-muted">
+                    <button disabled={item.quantity <= 1} aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="grid size-11 place-items-center disabled:opacity-40 hover:text-[var(--accent)] transition text-muted">
                       <Minus className="h-4 w-4" />
                     </button>
                     <span className="w-8 text-center text-foreground font-semibold text-base">{item.quantity}</span>
-                    <button aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-2 hover:text-[var(--accent)] transition text-muted">
+                    <button disabled={item.quantity >= 999} aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="grid size-11 place-items-center disabled:opacity-40 hover:text-[var(--accent)] transition text-muted">
                       <Plus className="h-4 w-4" />
                     </button>
                   </div>
@@ -90,7 +90,7 @@ export default function CartPage() {
                   <button
                     aria-label={`Remove ${item.name} from cart`}
                     onClick={() => { removeItem(item.id); toast.success("Removed from cart"); }}
-                    className="p-2 text-dim hover:text-danger transition"
+                    className="grid size-11 place-items-center text-dim hover:text-danger transition"
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>

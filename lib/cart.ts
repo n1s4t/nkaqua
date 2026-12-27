@@ -20,3 +20,12 @@ export function parseCart(raw: string | null): CartItem[] {
     );
   } catch { return []; }
 }
+
+// Reject the entire addition if it would exceed a storage limit.
+export function withCartAddition(items: CartItem[], item: Omit<CartItem, "quantity">, quantity: number) {
+  const existing = items.find(entry => entry.id === item.id);
+  const next = { ...item, quantity: (existing?.quantity ?? 0) + quantity };
+  if (!Number.isInteger(quantity) || quantity < 1 || (!existing && items.length >= 100) ||
+      !parseCart(JSON.stringify([next])).length) return null;
+  return existing ? items.map(entry => entry.id === item.id ? next : entry) : [...items, next];
+}

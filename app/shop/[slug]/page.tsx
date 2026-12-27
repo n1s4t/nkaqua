@@ -3,14 +3,14 @@ export const dynamic = "force-dynamic";
 import { cachedCatalogRead } from "@/lib/redis-cache";
 import { cache } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
-import { CATALOG_FIELDS } from "@/lib/catalog";
+import { CATALOG_FIELDS, catalogHref, parseCatalogParams, type CatalogParams } from "@/lib/catalog";
 import { categoryLabel, subcategoryLabel } from "@/app/data/categories";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ImageGallery from "@/app/components/ImageGallery";
-import WhatsAppButton from "@/app/components/WhatsAppButton";
-import AddToCartButton from "@/app/components/AddToCartButton";
+import PurchaseOptions from "@/app/components/WhatsAppButton";
+
 import SafeImage from "@/app/components/SafeImage";
 import { siteUrl } from "@/lib/site";
 import { Metadata } from "next";
@@ -41,14 +41,16 @@ export async function generateMetadata({
   const { data: product } = await getProduct(slug.toLowerCase());
 
   return {
+    alternates: product ? { canonical: `/shop/${product.slug}` } : undefined,
     title: product ? `${product.name} | NK Aqua` : "Fish Product",
     description: product?.description || "Premium aquarium fish",
   };
 }
 
 export default async function ProductPage({
-  params,
+  params, searchParams,
 }: {
+  searchParams: Promise<CatalogParams>;
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
@@ -59,6 +61,7 @@ export default async function ProductPage({
     notFound();
   }
 
+  const back = catalogHref(parseCatalogParams(await searchParams));
   const images = product.image_urls || [];
   const baseUrl = siteUrl;
   const productUrl = `${baseUrl}/shop/${product.slug}`;
@@ -71,17 +74,17 @@ export default async function ProductPage({
     .limit(4)) : { data: [] };
 
   return (
-    <section className="min-h-screen bg-[var(--bg)] py-12 px-4 md:py-24">
+    <section className="min-h-screen bg-[var(--bg)] py-5 px-4 md:py-10">
       <div className="max-w-7xl mx-auto">
         <Link
-          href="/shop"
+          href={back}
           className="inline-flex items-center gap-2 text-muted hover:text-[var(--accent)] transition mb-8 group"
         >
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition" /> Back to all products
+          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition" /> {back === "/shop" ? "Back to all products" : "Back to results"}
         </Link>
 
         <div className="glass-card rounded-3xl overflow-hidden">
-          <div className="grid lg:grid-cols-2 gap-8 p-6 md:p-8">
+          <div className="grid lg:grid-cols-2 gap-6 p-4 md:p-8">
             <div>
               <ImageGallery images={images} productName={product.name} />
             </div>
@@ -114,13 +117,7 @@ export default async function ProductPage({
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <AddToCartButton product={product} />
-                <WhatsAppButton
-                  productName={product.name}
-                  price={product.price}
-                  description={product.description}
-                  productUrl={productUrl}
-                />
+                <PurchaseOptions key={product.id} product={product} productUrl={productUrl} />
               </div>
 
               {product.category === "Fish" && <div className="glass rounded-xl p-4 text-sm text-muted flex flex-col gap-2 border border-[var(--border)]">
@@ -151,7 +148,7 @@ export default async function ProductPage({
                 <Link
                   key={related.id}
                   prefetch={false}
-                  href={`/shop/${related.slug}`}
+                  href={`/shop/${related.slug}${back.slice(5)}`}
                   className="group glass-card rounded-2xl overflow-hidden hover:border-[var(--accent)]/30 transition border border-[var(--text)]/5"
                 >
                   <div className="relative h-48 bg-bg-soft">

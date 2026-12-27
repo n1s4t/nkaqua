@@ -2,8 +2,8 @@
 
 import { useCart } from "@/app/context/CartContext";
 import { toast } from "sonner";
-import { ShoppingCart, Check } from "lucide-react";
-import { useState } from "react";
+import { ShoppingCart } from "lucide-react";
+
 
 interface Product {
   id: string;
@@ -14,34 +14,24 @@ interface Product {
   image_urls?: string[];
 }
 
-export default function AddToCartButton({ product }: { product: Product }) {
-  const { addItem } = useCart();
-  const [added, setAdded] = useState(false);
+export default function AddToCartButton({ product, quantity }: { product: Product; quantity: number }) {
+  const { addItem, setIsOpen } = useCart();
 
   const handleAdd = () => {
-    addItem({
+    const added = addItem({
       id: product.id,
       name: product.name,
       slug: product.slug,
       price: product.price,
       image: product.image_urls?.[0] || "/placeholder.svg",
-    });
-    toast.success(`${product.name} added to cart`);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    }, quantity);
+    if (!added) return toast.error("Couldn’t add this quantity. Check your cart limits.");
+    setIsOpen(true);
   };
 
   return (
-    <button
-      onClick={handleAdd}
-      className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all ${
-        added
-          ? "bg-success/10 text-success border border-success/30"
-          : "bg-primary hover:bg-primary-hover text-white shadow-lg  "
-      }`}
-    >
-      {added ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
-      {added ? "Added!" : "Add to Cart"}
+    <button type="button" onClick={handleAdd} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-on-primary hover:bg-primary-hover">
+      <ShoppingCart className="size-5" /> Add to Cart
     </button>
   );
 }
