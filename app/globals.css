@@ -1,13 +1,15 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* DARK — deep aquarium navy */
 .dark {
+  color-scheme: dark;
   --bg: #0a1628;
   --bg-soft: #0f172a;
   --bg-elevated: #1e293b;
   --text: #f8fafc;
   --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  --text-dim: #94a3b8;
   --accent: #38bdf8;
   --accent-deep: #0ea5e9;
   --accent-glow: rgba(56, 189, 248, 0.3);
@@ -24,13 +26,14 @@
 }
 
 /* LIGHT — clean bright white */
-.light {
+:root:not(.dark) {
+  color-scheme: light;
   --bg: #ffffff;
   --bg-soft: #f8fafc;
   --bg-elevated: #f1f5f9;
   --text: #0f172a;
   --text-muted: #475569;
-  --text-dim: #94a3b8;
+  --text-dim: #64748b;
   --accent: #0284c7;
   --accent-deep: #0369a1;
   --accent-glow: rgba(2, 132, 199, 0.15);
@@ -161,9 +164,54 @@ body {
   background-clip: text;
 }
 
-.light .gradient-text {
+:root:not(.dark) .gradient-text {
   background: linear-gradient(135deg, #0284c7 0%, #4f46e5 50%, #7c3aed 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Theme transition snapshots: start from the control used to change theme. */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 160ms, background-color 160ms;
+}
+.theme-toggle:hover { border-color: var(--accent); }
+.theme-toggle:focus-visible, :where(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.theme-toggle .theme-sun, .dark .theme-toggle .theme-moon { display: none; }
+.dark .theme-toggle .theme-sun { display: block; }
+.theme-reveal *, .theme-reveal *::before, .theme-reveal *::after {
+  transition: none !important;
+}
+.theme-reveal::view-transition-old(root),
+.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-reveal::view-transition-new(root) {
+  animation: reveal-theme 600ms cubic-bezier(.65,0,.35,1) both;
+  z-index: 1;
+}
+@keyframes reveal-theme {
+  from { clip-path: circle(0px at var(--theme-x) var(--theme-y)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-x) var(--theme-y)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

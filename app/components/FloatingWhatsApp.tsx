@@ -17,7 +17,7 @@ export default function FloatingWhatsApp() {
   const handleSend = () => {
     const text = message.trim() || "Hello, I have a question about your products.";
     const url = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(text)}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
     setMessage("");
     setOpen(false);
   };

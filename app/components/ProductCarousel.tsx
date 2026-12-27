@@ -1,7 +1,8 @@
 "use client";
+import SafeImage from "@/app/components/SafeImage";
 
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 
@@ -22,6 +23,12 @@ interface ProductCarouselProps {
 export default function ProductCarousel({ products }: ProductCarouselProps) {
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const activeIndex = products.length ? current % products.length : 0;
 
   const slideVariants = {
     enter: (dir: number) => ({
@@ -52,19 +59,19 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
   }, [products.length]);
 
   useEffect(() => {
-    if (products.length === 0) return;
-    const timer = setInterval(() => paginate(1), 5000);
+    if (products.length < 2 || paused || hovered || focused || reducedMotion) return;
+    const timer = setInterval(() => { if (!document.hidden && containerRef.current?.getClientRects().length) paginate(1); }, 5000);
     return () => clearInterval(timer);
-  }, [products.length, paginate]);
+  }, [products.length, paginate, paused, hovered, focused, reducedMotion]);
 
   if (products.length === 0) return null;
 
-  const product = products[current];
+  const product = products[activeIndex];
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       <div className="overflow-hidden rounded-3xl glass-card border border-[var(--border)] relative min-h-[420px] md:min-h-[480px]">
-        <AnimatePresence initial={false} custom={direction}>
+        <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.div
             key={product.id}
             custom={direction}
@@ -72,13 +79,13 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ type: "spring", stiffness: 350, damping: 35, opacity: { duration: 0.25 } }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 350, damping: 35, opacity: { duration: 0.25 } }}
             className="absolute inset-0"
           >
             <div className="grid md:grid-cols-2 h-full">
               {/* Image Side */}
               <div className="relative h-[240px] md:h-full overflow-hidden">
-                <img
+                <SafeImage
                   src={product.image_urls?.[0] || "/placeholder.svg"}
                   alt={product.name}
                   className="w-full h-full object-cover"
@@ -96,7 +103,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.3 }}
                 >
                   <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                     {product.name}
@@ -125,29 +132,32 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
 
       {/* Navigation Arrows */}
       <button
-        onClick={() => paginate(-1)}
+        aria-label="Previous product" onClick={() => paginate(-1)}
         className="absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full glass flex items-center justify-center text-foreground hover:text-[var(--accent)] hover:bg-[var(--text)]/10 transition border border-[var(--border)] z-10"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
       <button
-        onClick={() => paginate(1)}
+        aria-label="Next product" onClick={() => paginate(1)}
         className="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full glass flex items-center justify-center text-foreground hover:text-[var(--accent)] hover:bg-[var(--text)]/10 transition border border-[var(--border)] z-10"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
 
       {/* Dots */}
-      <div className="flex items-center justify-center gap-2 mt-4">
+      <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+        {!reducedMotion && products.length > 1 && <button type="button" onClick={() => setPaused(value => !value)} className="text-sm text-muted hover:text-foreground px-2 py-1">{paused ? "Resume slides" : "Pause slides"}</button>}
         {products.map((_, idx) => (
           <button
             key={idx}
+            aria-label={`Show product ${idx + 1}`}
+            aria-current={idx === activeIndex ? "true" : undefined}
             onClick={() => {
-              setDirection(idx > current ? 1 : -1);
+              setDirection(idx > activeIndex ? 1 : -1);
               setCurrent(idx);
             }}
             className={`h-2 rounded-full transition-all duration-300 ${
-              idx === current
+              idx === activeIndex
                 ? "w-8 bg-[var(--accent)]"
                 : "w-2 bg-[var(--text)]/20 hover:bg-[var(--text)]/40"
             }`}

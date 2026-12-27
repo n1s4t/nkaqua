@@ -23,19 +23,20 @@ export default function WhatsAppButton({
 
   const handleWhatsAppClick = () => {
     const totalPrice = price * quantity;
-    const message = `🛒 *Order Request* %0A
-🐟 *Product:* ${productName}%0A
-💰 *Price per unit:* ৳${price.toLocaleString()}%0A
-🔢 *Quantity:* ${quantity}%0A
-💵 *Total:* ৳${totalPrice.toLocaleString()}%0A
-📝 *Description:* ${description.substring(0, 100)}%0A
-🔗 *Product link:* ${productUrl}%0A
-%0A
-Hello, I would like to buy this fish. Please let me know about availability and payment.`;
+    const message = [
+      '*Order request*',
+      'Product: ' + productName,
+      'Price per unit: BDT ' + price.toLocaleString(),
+      'Quantity: ' + quantity,
+      'Estimated total: BDT ' + totalPrice.toLocaleString(),
+      description.substring(0, 100),
+      productUrl,
+      'Please confirm availability, delivery charges and the final price.'
+    ].join('\n');
 
     const phoneNumber = "8801576520009";
-    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
-    window.open(whatsappUrl, "_blank");
+    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -45,12 +46,14 @@ Hello, I would like to buy this fish. Please let me know about availability and 
         <div className="flex items-center bg-[#0f172a]/60 border border-[#38bdf8]/20 rounded-xl overflow-hidden">
           <button
             type="button"
+            aria-label="Decrease quantity"
             onClick={decreaseQty}
             className="px-3 py-2 text-gray-400 hover:text-[#38bdf8] hover:bg-[#38bdf8]/10 transition"
           >
             <Minus className="h-4 w-4" />
           </button>
           <input
+            aria-label="Quantity"
             type="number"
             min="1"
             value={quantity}
@@ -59,6 +62,7 @@ Hello, I would like to buy this fish. Please let me know about availability and 
           />
           <button
             type="button"
+            aria-label="Increase quantity"
             onClick={increaseQty}
             className="px-3 py-2 text-gray-400 hover:text-[#38bdf8] hover:bg-[#38bdf8]/10 transition"
           >

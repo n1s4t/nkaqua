@@ -12,18 +12,12 @@ export default function CartPage() {
   const handleCheckout = () => {
     if (items.length === 0) return;
     const phoneNumber = "8801576520009";
-    let message = `🛒 *New Order from NK Aqua*%0A%0A*Items:*%0A`;
-    items.forEach((item, index) => {
-      const lineTotal = item.price * item.quantity;
-      message += `${index + 1}. ${item.name}%0A`;
-      message += `   Qty: ${item.quantity} × ৳${item.price.toLocaleString()} = ৳${lineTotal.toLocaleString()}%0A%0A`;
-    });
-    message += `*Total: ৳${totalPrice.toLocaleString()}*%0A`;
-    message += `*Items: ${totalItems}*%0A%0A`;
-    message += `Hello, I want to order these items. Please confirm availability and payment method.`;
-    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
-    window.open(whatsappUrl, "_blank");
-    toast.success("Order sent to WhatsApp!");
+    const message = ['*Order request from NK Aqua*', ...items.map((item, index) =>
+      (index + 1) + '. ' + item.name + ' - Qty: ' + item.quantity + ' x BDT ' + item.price.toLocaleString()
+    ), 'Estimated total: BDT ' + totalPrice.toLocaleString(), 'Please confirm availability, delivery charges and the final price.'].join('\n');
+    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    toast.success("Review and send your order in WhatsApp.");
   };
 
   if (items.length === 0) {
@@ -84,11 +78,11 @@ export default function CartPage() {
 
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 bg-bg-soft/80 rounded-xl border border-[#38bdf8]/20">
-                    <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-2 hover:text-[#38bdf8] transition text-muted">
+                    <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-2 hover:text-[#38bdf8] transition text-muted">
                       <Minus className="h-4 w-4" />
                     </button>
                     <span className="w-8 text-center text-foreground font-semibold text-base">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-2 hover:text-[#38bdf8] transition text-muted">
+                    <button aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-2 hover:text-[#38bdf8] transition text-muted">
                       <Plus className="h-4 w-4" />
                     </button>
                   </div>

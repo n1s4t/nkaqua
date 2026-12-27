@@ -1,19 +1,12 @@
-"use client";
+﻿"use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-
-export interface CartItem {
-  id: string;
-  name: string;
-  slug: string;
-  price: number;
-  quantity: number;
-  image: string;
-}
+import { createContext, useContext, useState, useSyncExternalStore } from 'react';
+import { parseCart, type CartItem } from '@/lib/cart';
+export type { CartItem } from '@/lib/cart';
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "quantity">) => void;
+  addItem: (item: Omit<CartItem, 'quantity'>) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -22,74 +15,53 @@ interface CartContextType {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
 }
-
 const CartContext = createContext<CartContextType | undefined>(undefined);
-
-const CART_KEY = "nkaqua-cart";
-
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(CART_KEY);
-      if (saved) {
-        setItems(JSON.parse(saved));
-      }
-    } catch {
-      // ignore
-    }
-    setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (loaded) {
-      localStorage.setItem(CART_KEY, JSON.stringify(items));
-    }
-  }, [items, loaded]);
-
-  const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
-    setItems((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
-      if (existing) {
-        return prev.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i));
-      }
-      return [...prev, { ...item, quantity: 1 }];
-    });
-  }, []);
-
-  const removeItem = useCallback((id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
-  }, []);
-
-  const updateQuantity = useCallback((id: string, quantity: number) => {
-    if (quantity < 1) {
-      setItems((prev) => prev.filter((i) => i.id !== id));
-      return;
-    }
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, quantity } : i)));
-  }, []);
-
-  const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
-
-  const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
-  const totalPrice = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-
-  return (
-    <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isOpen, setIsOpen }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
+const KEY = 'nkaqua-cart';
+const EMPTY: CartItem[] = [];
+let cachedRaw: string | null | undefined;
+let cachedItems = EMPTY;
+let memoryOnly = false;
+function getSnapshot() {
+  if (memoryOnly) return cachedItems;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw !== cachedRaw) { cachedRaw = raw; cachedItems = parseCart(raw); }
+  } catch { memoryOnly = true; }
+  return cachedItems;
 }
-
+function subscribe(listener: () => void) {
+  const onStorage = (event: StorageEvent) => { if (event.key === KEY || event.key === null) listener(); };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('nkaqua-cart-change', listener);
+  return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('nkaqua-cart-change', listener); };
+}
+function save(items: CartItem[]) {
+  cachedItems = parseCart(JSON.stringify(items));
+  cachedRaw = JSON.stringify(cachedItems);
+  try { localStorage.setItem(KEY, cachedRaw); memoryOnly = false; } catch { memoryOnly = true; }
+  window.dispatchEvent(new Event('nkaqua-cart-change'));
+}
+function addItem(item: Omit<CartItem, 'quantity'>) {
+  const items = getSnapshot();
+  const existing = items.find(entry => entry.id === item.id);
+  save(existing ? items.map(entry => entry.id === item.id ? {...entry, quantity: Math.min(999, entry.quantity+1)} : entry) : [...items, {...item, quantity:1}]);
+}
+const removeItem = (id: string) => save(getSnapshot().filter(item => item.id !== id));
+function updateQuantity(id: string, quantity: number) {
+  if (!Number.isFinite(quantity)) return;
+  if (quantity < 1) return removeItem(id);
+  save(getSnapshot().map(item => item.id === id ? {...item, quantity: Math.min(999, Math.floor(quantity))} : item));
+}
+const clearCart = () => save([]);
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const items = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
+  const [isOpen, setIsOpen] = useState(false);
+  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return <CartContext.Provider value={{items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isOpen, setIsOpen}}>{children}</CartContext.Provider>;
+}
 export function useCart() {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used within CartProvider");
-  return ctx;
+  const context = useContext(CartContext);
+  if (!context) throw new Error('useCart must be used within CartProvider');
+  return context;
 }

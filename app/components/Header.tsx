@@ -6,7 +6,7 @@ import { useEffect, useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/app/context/CartContext";
 import { useAuth } from "@/app/context/AuthContext";
-import { useTheme } from "@/app/context/ThemeContext";
+import ThemeToggle from "@/app/components/ThemeToggle";
 import {
   Menu,
   X,
@@ -29,8 +29,6 @@ import {
   Package,
   LayoutGrid,
   ChevronRight,
-  Sun,
-  Moon,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_SLUGS } from "@/app/data/categories";
 
@@ -52,11 +50,11 @@ export default function Header() {
   const pathname = usePathname();
   const { totalItems, items, isOpen, setIsOpen, updateQuantity, removeItem, totalPrice } = useCart();
   const { user, signOut } = useAuth();
-  const { resolved, toggle } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -84,7 +82,7 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group">
             <div className="relative h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center shadow-lg shadow-[#38bdf8]/20 group-hover:shadow-[#38bdf8]/40 transition-all duration-300 border border-[#38bdf8]/20">
-              <img
+              <SafeImage
                 src="/logo.jpeg"
                 alt="NK Aqua"
                 className="h-full w-full object-cover"
@@ -98,7 +96,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center bg-[var(--text)]/[0.03] backdrop-blur-sm rounded-2xl p-1 border border-[var(--text)]/[0.08]">
+          <nav className="hidden lg:flex items-center bg-[var(--text)]/[0.03] backdrop-blur-sm rounded-2xl p-1 border border-[var(--text)]/[0.08]">
             <Link
               href="/"
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-base font-medium transition-all ${
@@ -125,24 +123,18 @@ export default function Header() {
           </nav>
 
           {/* Right Actions */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2">
             {/* Theme Toggle */}
-            <button
-              onClick={toggle}
-              className="p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5"
-              aria-label="Toggle theme"
-            >
-              {resolved === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </button>
+            <ThemeToggle />
 
             {/* Search */}
-            <button className="p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5">
+            <Link href="/shop" aria-label="Browse products" className="p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5">
               <Search className="h-5 w-5" />
-            </button>
+            </Link>
 
             {/* Cart */}
             <button
-              onClick={() => setIsOpen(true)}
+              aria-label="Open cart" onClick={() => setIsOpen(true)}
               className="relative p-2.5 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5"
             >
               <ShoppingCart className="h-5 w-5" />
@@ -286,15 +278,9 @@ export default function Header() {
           </div>
 
           {/* Mobile */}
-          <div className="flex md:hidden items-center gap-2">
-            <button
-              onClick={toggle}
-              className="p-2 text-muted hover:text-[#38bdf8] transition rounded-xl hover:bg-[var(--text)]/5"
-              aria-label="Toggle theme"
-            >
-              {resolved === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </button>
-            <button onClick={() => setIsOpen(true)} className="relative p-2 text-muted">
+          <div className="flex lg:hidden items-center gap-2">
+            <ThemeToggle />
+            <button aria-label="Open cart" onClick={() => setIsOpen(true)} className="relative p-2 text-muted">
               <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-gradient-to-r from-[#38bdf8] to-[#0ea5e9] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
@@ -302,7 +288,7 @@ export default function Header() {
                 </span>
               )}
             </button>
-            <button onClick={() => setOpen(!open)} className="p-2 text-muted hover:text-foreground transition rounded-xl hover:bg-[var(--text)]/5">
+            <button aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(!open)} className="p-2 text-muted hover:text-foreground transition rounded-xl hover:bg-[var(--text)]/5">
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
@@ -319,7 +305,7 @@ export default function Header() {
               <h2 className="text-2xl font-bold text-foreground">Your Cart</h2>
               <span className="px-2 py-0.5 bg-[#38bdf8]/10 text-[#38bdf8] rounded-full text-sm font-medium">{totalItems}</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="text-muted hover:text-foreground transition p-1 hover:bg-[var(--text)]/5 rounded-lg">
+            <button aria-label="Close cart" onClick={() => setIsOpen(false)} className="text-muted hover:text-foreground transition p-1 hover:bg-[var(--text)]/5 rounded-lg">
               <X className="h-6 w-6" />
             </button>
           </div>
@@ -346,10 +332,10 @@ export default function Header() {
                       </Link>
                       <p className="text-[#38bdf8] font-bold text-lg mt-1">৳{item.price.toLocaleString()}</p>
                       <div className="flex items-center gap-2 mt-2">
-                        <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Minus className="h-3 w-3" /></button>
+                        <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Minus className="h-3 w-3" /></button>
                         <span className="text-base text-foreground w-6 text-center">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Plus className="h-3 w-3" /></button>
-                        <button onClick={() => removeItem(item.id)} className="ml-auto p-1 text-dim hover:text-red-400 transition"><Trash2 className="h-4 w-4" /></button>
+                        <button aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 rounded bg-bg-soft border border-[#38bdf8]/20 text-muted hover:text-[#38bdf8] transition"><Plus className="h-3 w-3" /></button>
+                        <button aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.id)} className="ml-auto p-1 text-dim hover:text-red-400 transition"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </div>
                   </div>
@@ -376,7 +362,7 @@ export default function Header() {
       <div className={`fixed inset-0 z-[100] transition-all duration-300 ${open ? "opacity-100 visible" : "opacity-0 invisible"}`}>
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
         <div className={`absolute right-0 h-full w-72 bg-[var(--bg)] shadow-xl flex flex-col transition-all duration-300 border-l border-[#38bdf8]/20 ${open ? "translate-x-0" : "translate-x-full"}`} style={{ top: 0, paddingTop: "80px" }}>
-          <button onClick={() => setOpen(false)} className="absolute top-4 right-4 text-muted hover:text-foreground p-1"><X className="h-5 w-5" /></button>
+          <button aria-label="Close navigation" onClick={() => setOpen(false)} className="absolute top-4 right-4 text-muted hover:text-foreground p-1"><X className="h-5 w-5" /></button>
 
           <div className="flex flex-col gap-2 p-4">
             <Link href="/" onClick={() => setOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition text-base ${isActive("/") ? "bg-[#38bdf8]/15 text-[#38bdf8]" : "text-muted hover:text-foreground hover:bg-[var(--text)]/5"}`}>
