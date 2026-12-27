@@ -23,7 +23,6 @@ export default function ContactPage() {
   return (
     <>
       <section className="relative bg-[var(--bg)] py-16 md:py-24 px-6 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[var(--accent)]/10 rounded-full blur-[120px]"></div>
 
         <div className="max-w-7xl mx-auto text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] text-xs font-medium mb-6">
@@ -46,8 +45,8 @@ export default function ContactPage() {
             {/* WhatsApp Card */}
             <div className="group glass-card rounded-2xl overflow-hidden hover:border-[var(--accent)]/30 transition-all duration-300 hover:-translate-y-2">
               <div className="p-8 md:p-10">
-                <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/20 mb-6 group-hover:scale-110 transition-transform duration-300">
-                  <MessageCircle className="w-8 h-8 text-[#25D366]" />
+                <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-success/10 border border-success/20 mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <MessageCircle className="w-8 h-8 text-success" />
                 </div>
                 <h2 className="text-2xl font-bold text-foreground mb-2">WhatsApp</h2>
                 <p className="text-muted mb-4">Fastest way to reach us</p>
@@ -56,18 +55,18 @@ export default function ContactPage() {
                     href={whatsappLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xl md:text-2xl font-semibold text-foreground hover:text-[#25D366] transition-colors break-all"
+                    className="text-xl md:text-2xl font-semibold text-foreground hover:text-success transition-colors break-all"
                   >
                     {whatsappNumber}
                   </a>
                 </div>
                 <div className="space-y-3 text-muted text-sm mb-8">
                   <div className="flex items-center gap-2 justify-center">
-                    <Clock className="w-4 h-4 text-[#25D366]" />
+                    <Clock className="w-4 h-4 text-success" />
                     <span>Response within 30 minutes</span>
                   </div>
                   <div className="flex items-center gap-2 justify-center">
-                    <MapPin className="w-4 h-4 text-[#25D366]" />
+                    <MapPin className="w-4 h-4 text-success" />
                     <span>Available worldwide via chat</span>
                   </div>
                 </div>
@@ -75,7 +74,7 @@ export default function ContactPage() {
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-semibold py-3 px-6 rounded-xl transition-all"
+                  className="inline-flex items-center justify-center gap-2 w-full bg-whatsapp hover:bg-whatsapp-hover text-white font-semibold py-3 px-6 rounded-xl transition-all"
                 >
                   <MessageCircle className="w-5 h-5" />
                   Start WhatsApp Chat
@@ -111,7 +110,7 @@ export default function ContactPage() {
                 </div>
                 <a
                   href={`tel:${phoneNumber}`}
-                  className="inline-flex items-center justify-center gap-2 w-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white font-semibold py-3 px-6 rounded-xl transition-all glow-button"
+                  className="inline-flex items-center justify-center gap-2 w-full bg-primary hover:bg-primary-hover text-on-primary font-semibold py-3 px-6 rounded-xl transition-all glow-button"
                 >
                   <Phone className="w-5 h-5" />
                   Call Now
@@ -132,7 +131,7 @@ export default function ContactPage() {
 
       <section className="relative bg-[var(--bg-soft)] py-20 px-6 border-t border-[var(--border)]">
         <div className="absolute inset-0">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[var(--accent)]/10 rounded-full blur-[150px]"></div>
+
         </div>
 
         <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
@@ -148,7 +147,7 @@ export default function ContactPage() {
           <div className="pt-4">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-3 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white px-10 py-3 rounded-full font-semibold transition-all glow-button"
+              className="inline-flex items-center gap-3 bg-primary hover:bg-primary-hover text-on-primary px-10 py-3 rounded-full font-semibold transition-all glow-button"
             >
               Visit Our Shop
               <ArrowRight className="h-5 w-5" />

@@ -42,13 +42,13 @@ export default function WhatsAppButton({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
-        <label className="text-gray-300 font-medium text-sm">Quantity:</label>
-        <div className="flex items-center bg-[#0f172a]/60 border border-[#38bdf8]/20 rounded-xl overflow-hidden">
+        <label className="text-muted font-medium text-sm">Quantity:</label>
+        <div className="flex items-center bg-bg-soft border border-border rounded-xl overflow-hidden">
           <button
             type="button"
             aria-label="Decrease quantity"
             onClick={decreaseQty}
-            className="px-3 py-2 text-gray-400 hover:text-[#38bdf8] hover:bg-[#38bdf8]/10 transition"
+            className="px-3 py-2 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -58,13 +58,13 @@ export default function WhatsAppButton({
             min="1"
             value={quantity}
             onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-16 text-center bg-transparent border-x border-[#38bdf8]/20 py-2 outline-none text-white"
+            className="w-16 text-center bg-transparent border-x border-border py-2 outline-none text-foreground"
           />
           <button
             type="button"
             aria-label="Increase quantity"
             onClick={increaseQty}
-            className="px-3 py-2 text-gray-400 hover:text-[#38bdf8] hover:bg-[#38bdf8]/10 transition"
+            className="px-3 py-2 text-dim hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -72,7 +72,7 @@ export default function WhatsAppButton({
       </div>
       <button
         onClick={handleWhatsAppClick}
-        className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20 hover:shadow-[#25D366]/40"
+        className="w-full bg-whatsapp hover:bg-whatsapp-hover text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

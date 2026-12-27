@@ -36,8 +36,8 @@ export default function AddToCartButton({ product }: { product: Product }) {
       onClick={handleAdd}
       className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all ${
         added
-          ? "bg-green-500/15 text-green-400 border border-green-500/30"
-          : "bg-gradient-to-r from-[#38bdf8] to-[#0ea5e9] hover:from-[#0ea5e9] hover:to-[#0284c7] text-white shadow-lg shadow-[#38bdf8]/20 hover:shadow-[#38bdf8]/40"
+          ? "bg-success/10 text-success border border-success/30"
+          : "bg-primary hover:bg-primary-hover text-white shadow-lg  "
       }`}
     >
       {added ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}

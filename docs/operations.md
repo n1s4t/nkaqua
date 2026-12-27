@@ -29,3 +29,11 @@ GitHub Actions checks tests, types, lint and production dependency advisories. V
 ## Ordering
 
 Checkout prepares a WhatsApp message; it does not submit a payment or automatically accept an order. Prices and availability must be confirmed by the store. Existing guarantee and delivery commitments remain the store owner's responsibility.
+
+## Color theme
+
+The document root uses `data-theme="light"` or `data-theme="dark"`. Theme colors are defined in `app/globals.css`. Use the semantic background, foreground, accent, primary-action, status and category tokens for new UI. Use `text-on-primary` on solid primary actions.
+
+The navigation sun/moon button switches between light and dark. The adjacent monitor button restores the system preference. The site follows the system by default and saves explicit choices under `nkaqua-theme` in localStorage. A static first-paint script applies the preference before hydration. The browser's native View Transition API animates user-initiated changes for 600 ms. Reduced-motion settings and unsupported browsers switch immediately. Existing animation dependencies are unchanged.
+
+Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` before changing the palette or transition. Theme tests check persistence resolution and contrast for semantic colors. Verify image overlays and dynamic content manually as well as with an automated accessibility scanner.

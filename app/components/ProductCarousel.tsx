@@ -92,7 +92,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[var(--bg)]/20 md:bg-gradient-to-l md:from-[var(--bg)]/60 md:to-transparent" />
                 {product.category && (
-                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[var(--accent)]/20 border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-semibold backdrop-blur-sm">
+                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-bg-soft border border-border text-[var(--accent)] text-xs font-semibold">
                     {product.category}
                   </div>
                 )}
@@ -118,7 +118,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
                   </div>
                   <Link
                     href={`/shop/${product.slug}`}
-                    className="inline-flex items-center gap-2 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white px-6 py-3 rounded-xl font-semibold transition-all glow-button"
+                    className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary px-6 py-3 rounded-xl font-semibold transition-all glow-button"
                   >
                     <ShoppingBag className="h-4 w-4" />
                     View Product

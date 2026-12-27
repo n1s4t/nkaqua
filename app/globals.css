@@ -1,52 +1,83 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* DARK — deep aquarium navy */
-.dark {
-  color-scheme: dark;
-  --bg: #0a1628;
-  --bg-soft: #0f172a;
-  --bg-elevated: #1e293b;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #94a3b8;
-  --accent: #38bdf8;
-  --accent-deep: #0ea5e9;
-  --accent-glow: rgba(56, 189, 248, 0.3);
-  --surface: rgba(15, 23, 42, 0.6);
-  --surface-solid: #0f172a;
-  --border: rgba(56, 189, 248, 0.15);
-  --card-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.4) 100%);
-  --glass-bg: rgba(15, 23, 42, 0.5);
-  --glass-strong-bg: rgba(15, 23, 42, 0.75);
-  --input-bg: rgba(15, 23, 42, 0.8);
-  --shadow-color: rgba(0, 0, 0, 0.4);
-  --overlay: rgba(0, 0, 0, 0.6);
-  --hero-gradient: linear-gradient(to bottom, #0f172a, #0a1628, #0f172a);
+/* Shared design tokens. The light palette also works when JavaScript is unavailable. */
+:root {
+  color-scheme: light;
+  --bg: #f7f8fc;
+  --bg-soft: #ffffff;
+  --bg-elevated: #eef1f7;
+  --text: #172036;
+  --text-muted: #475569;
+  --text-dim: #526078;
+  --accent: #4338ca;
+  --accent-deep: #3730a3;
+  --primary: #4f46e5;
+  --primary-hover: #3730a3;
+  --on-primary: #ffffff;
+  --accent-glow: #d9dcf8;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --border: #d7ddea;
+  --control-border: #78849a;
+  --card-bg: var(--surface);
+  --glass-bg: var(--surface);
+  --glass-strong-bg: var(--surface);
+  --input-bg: #ffffff;
+  --shadow-color: rgb(23 32 54 / 0.08);
+  --overlay: rgb(10 16 30 / 0.65);
+  --hero-gradient: #eef1f7;
+  --danger: #b91c1c;
+  --danger-solid: #b91c1c;
+  --danger-solid-hover: #991b1b;
+  --success: #166534;
+  --warning: #854d0e;
+  --whatsapp: #166534;
+  --whatsapp-hover: #14532d;
+  --category-fish: #075985;
+  --category-plant: #166534;
+  --category-food: #92400e;
+  --category-accessories: #475569;
+  --category-others: #6b21a8;
 }
 
-/* LIGHT — clean bright white */
-:root:not(.dark) {
-  color-scheme: light;
-  --bg: #ffffff;
-  --bg-soft: #f8fafc;
-  --bg-elevated: #f1f5f9;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --text-dim: #64748b;
-  --accent: #0284c7;
-  --accent-deep: #0369a1;
-  --accent-glow: rgba(2, 132, 199, 0.15);
-  --surface: rgba(255, 255, 255, 0.9);
-  --surface-solid: #ffffff;
-  --border: rgba(2, 132, 199, 0.15);
-  --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.9) 100%);
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-strong-bg: rgba(255, 255, 255, 0.92);
-  --input-bg: #ffffff;
-  --shadow-color: rgba(0, 0, 0, 0.06);
-  --overlay: rgba(255, 255, 255, 0.85);
-  --hero-gradient: linear-gradient(to bottom, #f0f9ff, #ffffff, #f0f9ff);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --bg-soft: #111a2d;
+  --bg-elevated: #1c263b;
+  --text: #f1f5ff;
+  --text-muted: #c1cadb;
+  --text-dim: #a6b2ca;
+  --accent: #a5b4fc;
+  --accent-deep: #c7d2fe;
+  --primary: #5145d0;
+  --primary-hover: #4438b8;
+  --on-primary: #ffffff;
+  --accent-glow: #343d71;
+  --surface: #111a2d;
+  --surface-solid: #111a2d;
+  --border: #34415c;
+  --control-border: #7786a5;
+  --card-bg: var(--surface);
+  --glass-bg: var(--surface);
+  --glass-strong-bg: var(--surface);
+  --input-bg: #111a2d;
+  --shadow-color: rgb(0 0 0 / 0.22);
+  --overlay: rgb(0 0 0 / 0.72);
+  --hero-gradient: #111a2d;
+  --danger: #fca5a5;
+  --danger-solid: #b91c1c;
+  --danger-solid-hover: #991b1b;
+  --success: #86efac;
+  --warning: #fcd34d;
+  --whatsapp: #166534;
+  --whatsapp-hover: #14532d;
+  --category-fish: #7dd3fc;
+  --category-plant: #86efac;
+  --category-food: #fcd34d;
+  --category-accessories: #cbd5e1;
+  --category-others: #d8b4fe;
 }
 
 @theme inline {
@@ -56,6 +87,22 @@
   --color-dim: var(--text-dim);
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-hover: var(--whatsapp-hover);
+  --color-control-border: var(--control-border);
+  --color-category-fish: var(--category-fish);
+  --color-category-plant: var(--category-plant);
+  --color-category-food: var(--category-food);
+  --color-category-accessories: var(--category-accessories);
+  --color-category-others: var(--category-others);
   --color-surface: var(--surface);
   --color-border: var(--border);
   --color-bg-soft: var(--bg-soft);
@@ -72,55 +119,22 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background 0.3s ease, color 0.3s ease;
+
 }
 
 .font-display {
   font-family: var(--font-display), ui-serif, Georgia, serif;
 }
 
-/* Glass — theme-aware */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+/* Existing surface classes retain their layout and use solid, layered backgrounds. */
+.glass, .glass-strong, .glass-card {
+  background: var(--surface);
   border: 1px solid var(--border);
-  transition: background 0.3s, border-color 0.3s;
 }
-
-.glass-strong {
-  background: var(--glass-strong-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  transition: background 0.3s, border-color 0.3s;
-}
-
-.glass-card {
-  background: var(--card-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  box-shadow: 0 8px 32px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
-}
-
-/* Glow effects */
-.glow-text {
-  text-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-glow);
-}
-
-.glow-border {
-  box-shadow: 0 0 15px var(--accent-glow), inset 0 0 15px var(--accent-glow);
-}
-
-.glow-button {
-  box-shadow: 0 0 20px var(--accent-glow), 0 4px 15px var(--shadow-color);
-}
-
-.glow-button:hover {
-  box-shadow: 0 0 30px var(--accent-glow), 0 6px 20px var(--shadow-color);
-}
+.glass-strong { background: var(--bg-soft); box-shadow: 0 8px 24px var(--shadow-color); }
+.glass-card { box-shadow: 0 3px 14px var(--shadow-color); }
+.glow-button { box-shadow: 0 2px 5px var(--shadow-color); }
+.glow-button:hover { box-shadow: 0 4px 10px var(--shadow-color); }
 
 /* Scrollbar */
 ::-webkit-scrollbar {
@@ -142,7 +156,7 @@ body {
   @apply w-full px-4 pt-6 pb-2 border rounded-xl text-base focus:outline-none transition;
   background: var(--input-bg);
   color: var(--text);
-  border-color: var(--border);
+  border-color: var(--control-border);
 }
 .input-blue:focus {
   border-color: var(--accent);
@@ -156,20 +170,13 @@ body {
   color: var(--text-dim);
 }
 
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Preserve brand emphasis without a gradient. */
+.gradient-text { color: var(--accent); }
+:where(input:not([type="hidden"]), select, textarea) { accent-color: var(--primary); }
+:where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--control-border);
 }
-
-:root:not(.dark) .gradient-text {
-  background: linear-gradient(135deg, #0284c7 0%, #4f46e5 50%, #7c3aed 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
+::selection { color: var(--on-primary); background: var(--primary); }
 
 /* Theme transition snapshots: start from the control used to change theme. */
 .theme-toggle {
@@ -178,7 +185,7 @@ body {
   flex: none;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   background: var(--bg-soft);
   color: var(--text);
@@ -186,22 +193,23 @@ body {
   transition: border-color 160ms, background-color 160ms;
 }
 .theme-toggle:hover { border-color: var(--accent); }
-.theme-toggle:focus-visible, :where(button, a):focus-visible {
+.theme-toggle:focus-visible, :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.theme-toggle .theme-sun, .dark .theme-toggle .theme-moon { display: none; }
-.dark .theme-toggle .theme-sun { display: block; }
-.theme-reveal *, .theme-reveal *::before, .theme-reveal *::after {
+.theme-toggle .theme-sun, [data-theme="dark"] .theme-toggle .theme-moon { display: none; }
+[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
+.theme-reveal, .theme-reveal *, .theme-reveal *::before, .theme-reveal *::after {
   transition: none !important;
 }
+.theme-reveal::view-transition-group(root) { animation: none; }
 .theme-reveal::view-transition-old(root),
 .theme-reveal::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 .theme-reveal::view-transition-new(root) {
-  animation: reveal-theme 600ms cubic-bezier(.65,0,.35,1) both;
+  animation: reveal-theme 600ms cubic-bezier(0.65, 0, 0.35, 1) both;
   z-index: 1;
 }
 @keyframes reveal-theme {
@@ -215,3 +223,25 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+.theme-controls {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+.theme-system {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.theme-system:hover { color: var(--accent); background: var(--bg-elevated); }
+.theme-system[aria-pressed="true"] { color: var(--accent); background: var(--bg-elevated); }
+
+.image-dialog::backdrop { background: var(--overlay); }
+
+.image-dialog :focus-visible { outline-color: white; }

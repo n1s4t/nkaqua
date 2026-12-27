@@ -1,44 +1,63 @@
 "use client";
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
-type Theme = 'dark' | 'light' | 'system';
-interface ThemeContextType { theme: Theme; resolved: 'dark' | 'light'; setTheme: (theme: Theme) => void; toggle: () => void; }
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-let fallback: Theme = 'light';
-let memoryOnly = false;
-function resolve(theme: Theme): 'dark' | 'light' {
-  return theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
+import { normalizeTheme, resolveTheme, THEME_KEY, type ThemePreference, type ResolvedTheme } from '@/lib/theme';
+
+interface ThemeContextType {
+  theme: ThemePreference;
+  resolved: ResolvedTheme;
+  setTheme: (theme: ThemePreference) => void;
+  toggle: () => void;
 }
-function applyTheme(resolved: 'light' | 'dark') {
-  document.documentElement.classList.toggle('dark', resolved === 'dark');
-  document.documentElement.classList.toggle('light', resolved === 'light');
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const MEDIA_QUERY = '(prefers-color-scheme: dark)';
+const CHANGE_EVENT = 'nkaqua-theme-change';
+let fallback: ThemePreference = 'system';
+let memoryOnly = false;
+
+function getPreference(): ThemePreference {
+  if (memoryOnly) return fallback;
+  try { return normalizeTheme(localStorage.getItem(THEME_KEY)); }
+  catch { return fallback; }
+}
+function getResolved(theme: ThemePreference) {
+  return resolveTheme(theme, window.matchMedia(MEDIA_QUERY).matches);
+}
+function applyTheme(theme: ResolvedTheme) {
+  document.documentElement.dataset.theme = theme;
 }
 function getSnapshot() {
-  let theme: Theme = fallback;
-  try { if (!memoryOnly) { const value = localStorage.getItem('nkaqua-theme'); if (value === 'dark' || value === 'light' || value === 'system') theme = value; else theme = 'light'; } } catch {}
-  const resolved = resolve(theme);
-  return `${theme}:${resolved}`;
+  const theme = getPreference();
+  return `${theme}:${getResolved(theme)}`;
 }
 function subscribe(listener: () => void) {
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
-  window.addEventListener('storage', listener);
-  window.addEventListener('nkaqua-theme-change', listener);
-  media.addEventListener('change', listener);
-  return () => { window.removeEventListener('storage', listener); window.removeEventListener('nkaqua-theme-change', listener); media.removeEventListener('change', listener); };
+  const media = window.matchMedia(MEDIA_QUERY);
+  const synchronize = () => { applyTheme(getResolved(getPreference())); listener(); };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === THEME_KEY || event.key === null) {
+      memoryOnly = false;
+      synchronize();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(CHANGE_EVENT, listener);
+  media.addEventListener('change', synchronize);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(CHANGE_EVENT, listener);
+    media.removeEventListener('change', synchronize);
+  };
 }
-function setTheme(theme: Theme) {
+function setTheme(theme: ThemePreference) {
   fallback = theme;
-  try { localStorage.setItem('nkaqua-theme', theme); memoryOnly = false; } catch { memoryOnly = true; }
-  applyTheme(resolve(theme));
-  window.dispatchEvent(new Event('nkaqua-theme-change'));
+  try { localStorage.setItem(THEME_KEY, theme); memoryOnly = false; } catch { memoryOnly = true; }
+  applyTheme(getResolved(theme));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
-export function ThemeProvider({children}: {children: React.ReactNode}) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'light:light');
-  const [theme, resolved] = snapshot.split(':') as [Theme, 'light'|'dark'];
-  useEffect(() => {
-    const current = getSnapshot().split(":")[1];
-    applyTheme(current === "dark" ? "dark" : "light");
-  }, [resolved]);
-  return <ThemeContext.Provider value={{theme, resolved, setTheme, toggle: () => setTheme(resolved === 'dark' ? 'light' : 'dark')}}>{children}</ThemeContext.Provider>;
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'system:light');
+  const [theme, resolved] = snapshot.split(':') as [ThemePreference, ResolvedTheme];
+  useEffect(() => { applyTheme(getResolved(getPreference())); }, [resolved]);
+  return <ThemeContext.Provider value={{ theme, resolved, setTheme, toggle: () => setTheme(getResolved(getPreference()) === 'dark' ? 'light' : 'dark') }}>{children}</ThemeContext.Provider>;
 }
 export function useTheme() {
   const context = useContext(ThemeContext);

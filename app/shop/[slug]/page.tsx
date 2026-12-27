@@ -77,7 +77,7 @@ export default async function ProductPage({
               <div>
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground">{product.name}</h1>
                 <div className="flex items-center gap-3 mt-2">
-                  <div className="h-1 w-16 bg-gradient-to-r from-[var(--accent)] to-[#818cf8] rounded-full" />
+                  <div className="h-1 w-16 bg-accent rounded-full" />
                   <span className="text-sm text-muted flex items-center gap-1">
                     <Clock className="h-3 w-3" /> Fresh arrival
                   </span>

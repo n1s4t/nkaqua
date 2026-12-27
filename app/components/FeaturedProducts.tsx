@@ -69,13 +69,13 @@ export default function FeaturedProducts({
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0">
-                      <span className="bg-white/90 dark:bg-[var(--bg)]/90 backdrop-blur-sm text-foreground text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-lg">
+                      <span className="bg-bg-soft text-foreground text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-lg">
                         <ShoppingBag className="h-3.5 w-3.5" />
                         Quick View
                       </span>
                     </div>
                     {product.category && (
-                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[var(--bg)]/80 backdrop-blur-sm text-[var(--accent)] text-[10px] font-semibold uppercase tracking-wide">
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-bg-soft text-[var(--accent)] text-[10px] font-semibold uppercase tracking-wide">
                         {product.category}
                       </div>
                     )}

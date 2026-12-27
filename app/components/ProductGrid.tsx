@@ -18,9 +18,9 @@ export default function ProductGrid({ products }: { products: Product[] }) {
   if (!products || products.length === 0) {
     return (
       <div className="text-center py-20 glass-card rounded-3xl">
-        <Fish className="h-16 w-16 mx-auto text-[#38bdf8]/30 mb-4" />
-        <h3 className="text-xl font-medium text-white">No fish yet</h3>
-        <p className="text-gray-400 mt-1">Our aquarium is being stocked. Check back soon!</p>
+        <Fish className="h-16 w-16 mx-auto text-[var(--accent)]/30 mb-4" />
+        <h3 className="text-xl font-medium text-foreground">No fish yet</h3>
+        <p className="text-dim mt-1">Our aquarium is being stocked. Check back soon!</p>
       </div>
     );
   }

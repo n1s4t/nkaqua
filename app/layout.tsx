@@ -39,6 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="light"
       suppressHydrationWarning
       className={`${jakarta.variable} ${playfair.variable} h-full antialiased`}
     >

@@ -242,7 +242,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
           </div>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 text-sm text-muted hover:text-red-400 transition"
+            className="flex items-center gap-2 text-sm text-muted hover:text-danger transition"
           >
             <LogOut className="h-4 w-4" />
             Logout
@@ -287,12 +287,12 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
 
         {/* Messages */}
         {success && (
-          <div className="bg-green-500/10 border border-green-500/20 text-green-400 px-4 py-3 rounded-xl mb-6 text-sm">
+          <div className="bg-success/10 border border-success/20 text-success px-4 py-3 rounded-xl mb-6 text-sm">
             {success}
           </div>
         )}
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-xl mb-6 text-sm">
+          <div className="bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-xl mb-6 text-sm">
             {error}
           </div>
         )}
@@ -301,7 +301,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
         <div className="grid lg:grid-cols-5 gap-8">
           <div className="lg:col-span-2">
             <div className="glass-card overflow-hidden sticky top-24">
-              <div className="bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] px-6 py-4">
+              <div className="bg-primary hover:bg-primary-hover px-6 py-4">
                 <h2 className="text-white font-semibold text-lg flex items-center gap-2">
                   {editingId ? <Pencil className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
                   {editingId ? "Edit Fish" : "Add New Fish"}
@@ -309,40 +309,40 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
               </div>
               <form onSubmit={handleSubmit} className="p-6 space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Name</label>
-                  <input
+                  <label htmlFor="product-name" className="block text-sm font-medium text-muted mb-1">Name</label>
+                  <input id="product-name"
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value, slug: editingId ? form.slug : e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") })}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Price (&#2547;)</label>
-                  <input
+                  <label htmlFor="product-price" className="block text-sm font-medium text-muted mb-1">Price (&#2547;)</label>
+                  <input id="product-price"
                     type="text"
                     inputMode="decimal"
                     value={form.price}
                     onChange={handlePriceChange}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">URL Slug</label>
-                  <input
+                  <label htmlFor="product-slug" className="block text-sm font-medium text-muted mb-1">URL Slug</label>
+                  <input id="product-slug"
                     type="text"
                     value={form.slug}
                     onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Category</label>
-                  <select
+                  <label htmlFor="product-category" className="block text-sm font-medium text-muted mb-1">Category</label>
+                  <select id="product-category"
                     value={form.category}
                     onChange={(e) =>
                       setForm({
@@ -351,7 +351,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                         subcategory: "",
                       })
                     }
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
                     required
                   >
                     <option value="" className="bg-[var(--bg-soft)] text-foreground">Select category</option>
@@ -365,11 +365,11 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
 
                 {form.category && (
                   <div>
-                    <label className="block text-sm font-medium text-muted mb-1">Subcategory</label>
-                    <select
-                      value={form.subcategory}
+                    <label htmlFor="product-subcategory" className="block text-sm font-medium text-muted mb-1">Subcategory</label>
+                    <select id="product-subcategory"
+                    value={form.subcategory}
                       onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
-                      className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
+                      className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
                       required
                     >
                       <option value="" className="bg-[var(--bg-soft)] text-foreground">Select subcategory</option>
@@ -389,9 +389,9 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                       onChange={event => setImageUrl(event.target.value)}
                       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addImageUrl(); } }}
                       placeholder="https://example.com/fish.jpg"
-                      className="min-w-0 flex-1 px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl text-foreground outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                      className="min-w-0 flex-1 px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl text-foreground outline-none focus:ring-2 focus:ring-[var(--accent)]" />
                     <button type="button" onClick={addImageUrl} disabled={!imageUrl.trim()}
-                      className="px-4 py-2 rounded-xl bg-[var(--accent)] text-white disabled:opacity-50">Add</button>
+                      className="px-4 py-2 rounded-xl bg-primary text-on-primary disabled:opacity-50">Add</button>
                   </div>
                   {form.imageUrls.length > 0 && (
                     <div className="mt-4 grid grid-cols-3 gap-2">
@@ -404,8 +404,9 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                           />
                           <button
                             type="button"
+                            aria-label={`Remove image ${idx + 1}`}
                             onClick={() => removeImage(idx)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-md transition"
+                            className="absolute -top-2 -right-2 bg-danger-solid text-on-primary rounded-full p-1 hover:bg-danger-solid-hover shadow-md transition"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -416,12 +417,12 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Description</label>
-                  <textarea
+                  <label htmlFor="product-description" className="block text-sm font-medium text-muted mb-1">Description</label>
+                  <textarea id="product-description"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     rows={4}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition resize-none text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition resize-none text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
@@ -439,7 +440,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   <button
                     type="submit"
                     disabled={loading || form.imageUrls.length === 0}
-                    className="flex-1 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white py-2 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex-1 bg-primary hover:bg-primary-hover text-on-primary py-2 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -475,7 +476,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                       <p className="text-muted font-medium">Unable to load products</p>
                       <button
                         onClick={fetchProducts}
-                        className="inline-flex items-center gap-2 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] text-white px-4 py-2 rounded-xl text-sm font-medium transition"
+                        className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-xl text-sm font-medium transition"
                       >
                         Retry
                       </button>
@@ -532,7 +533,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                         <button
                           aria-label={`Delete ${product.name}`}
                           onClick={() => deleteProduct(product.id)}
-                          className="p-2 text-muted hover:text-red-400 transition rounded-full hover:bg-[var(--text)]/5"
+                          className="p-2 text-muted hover:text-danger transition rounded-full hover:bg-[var(--text)]/5"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

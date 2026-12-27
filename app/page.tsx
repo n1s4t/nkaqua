@@ -31,11 +31,11 @@ const categoryIcons: Record<string, React.ReactNode> = {
 };
 
 const categoryGradients: Record<string, string> = {
-  Fish: "from-[#38bdf8] to-[#0ea5e9]",
-  Plant: "from-[#4ade80] to-[#22c55e]",
-  Food: "from-[#fb923c] to-[#f97316]",
-  Accessories: "from-[#94a3b8] to-[#64748b]",
-  Others: "from-[#c084fc] to-[#a855f7]",
+  Fish: "bg-category-fish",
+  Plant: "bg-category-plant",
+  Food: "bg-category-food",
+  Accessories: "bg-category-accessories",
+  Others: "bg-category-others",
 };
 
 export default async function Home() {
@@ -63,16 +63,14 @@ export default async function Home() {
             quality={60}
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-[var(--bg)]/75" />
+          <div className="absolute inset-0 bg-[var(--bg)]/90" />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-transparent to-[var(--bg)]/30" />
-          <div className="absolute top-[10%] left-[5%] w-[500px] h-[500px] bg-[var(--accent)]/10 rounded-full blur-[120px]" />
-          <div className="absolute bottom-[10%] right-[5%] w-[600px] h-[600px] bg-[#818cf8]/10 rounded-full blur-[150px]" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 text-foreground w-full py-20 md:py-28">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-8">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] text-base font-medium">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bg-soft border border-border text-accent text-base font-medium">
                 <Sparkles className="h-4 w-4" />
                 Bangladesh&apos;s Premium Aquarium Store
               </div>
@@ -91,7 +89,7 @@ export default async function Home() {
               <div className="flex flex-col sm:flex-row gap-4 items-center pt-2">
                 <Link
                   href="/shop"
-                  className="w-full sm:w-auto flex items-center justify-center gap-3 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white px-8 py-4 rounded-xl font-semibold text-base transition-all shadow-lg shadow-[var(--accent)]/20 hover:shadow-[var(--accent)]/40 group"
+                  className="w-full sm:w-auto flex items-center justify-center gap-3 bg-primary hover:bg-primary-hover text-on-primary px-8 py-4 rounded-xl font-semibold text-base transition-all shadow-lg group"
                 >
                   <ShoppingBag className="h-5 w-5" />
                   Shop Now
@@ -192,10 +190,10 @@ export default async function Home() {
                   className="group relative glass-card rounded-2xl p-6 hover:border-[var(--accent)]/30 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
                 >
                   <div
-                    className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${categoryGradients[cat]}`}
+                    className={`absolute top-0 left-0 w-full h-1 ${categoryGradients[cat]}`}
                   />
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="h-10 w-10 rounded-lg bg-[var(--accent)]/10 flex items-center justify-center text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors">
+                    <div className="h-10 w-10 rounded-lg bg-[var(--accent)]/10 flex items-center justify-center text-[var(--accent)] group-hover:bg-primary group-hover:text-on-primary transition-colors">
                       {categoryIcons[cat]}
                     </div>
                     <h3 className="text-lg font-semibold text-foreground group-hover:text-[var(--accent)] transition-colors">
@@ -301,8 +299,8 @@ export default async function Home() {
             quality={40}
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-[var(--bg)]/80" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[var(--accent)]/10 rounded-full blur-[150px]"></div>
+          <div className="absolute inset-0 bg-[var(--bg)]/90" />
+
         </div>
 
         <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
@@ -318,7 +316,7 @@ export default async function Home() {
           <div className="pt-4">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-3 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white px-12 py-4 rounded-full font-semibold transition-all glow-button group"
+              className="inline-flex items-center gap-3 bg-primary hover:bg-primary-hover text-on-primary px-12 py-4 rounded-full font-semibold transition-all glow-button group"
             >
               Go to Shop
               <ArrowRight className="group-hover:translate-x-1 transition-transform" />
