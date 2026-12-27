@@ -172,6 +172,7 @@ export default function Header() {
                         <p className="text-sm text-muted">Signed in as</p>
                         <p className="text-base text-foreground truncate">{user.email}</p>
                       </div>
+                      <Link href="/account" onClick={() => setUserOpen(false)} className="block px-4 py-3 text-foreground">My account</Link>
                       <button
                         onClick={() => { signOut(); setUserOpen(false); }}
                         className="w-full flex items-center gap-2 px-4 py-2.5 text-danger hover:bg-danger/10 transition text-base"
@@ -280,7 +281,7 @@ export default function Header() {
         <div className={`flex h-full flex-col justify-center-safe gap-5 overflow-y-auto px-8 pt-24 pb-8 transition-all duration-500 ${open ? "translate-y-0 opacity-100 delay-100" : "translate-y-8 opacity-0"}`}>
           {links.map(({ href, text }) => <Link key={href} href={href} onClick={() => setOpen(false)} className="shrink-0 text-3xl font-medium text-white/90 hover:text-white">{text}</Link>)}
           <div className="flex flex-wrap items-center gap-5 text-sm text-white/80">
-            {user ? <button onClick={() => { signOut(); setOpen(false); }}>Sign Out</button> : <>
+            {user ? <><Link href="/account" onClick={() => setOpen(false)}>My account</Link><button onClick={() => { signOut(); setOpen(false); }}>Sign Out</button></> : <>
               <Link href="/auth/login" onClick={() => setOpen(false)}>Sign In</Link>
               <Link href="/auth/signup" onClick={() => setOpen(false)}>Get Started</Link>
             </>}

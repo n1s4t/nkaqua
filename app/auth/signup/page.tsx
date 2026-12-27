@@ -1,5 +1,6 @@
 "use client";
 
+import { authCallback, authMessage } from "@/lib/confirmation";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,29 +25,27 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
       return;
     }
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Account created! Check your email to confirm.");
-      router.push("/auth/login");
-    }
-
-    setLoading(false);
+    try {
+      const address = email.trim();
+      const { data, error } = await supabase.auth.signUp({
+        email: address, password,
+        options: { emailRedirectTo: authCallback(process.env.NEXT_PUBLIC_AUTH_ORIGIN) },
+      });
+      if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
+        toast.error(error.code === "weak_password" ? "Please choose a stronger password." : authMessage(error.status));
+        return;
+      }
+      if (data.session) { router.replace("/account"); return; }
+      try { sessionStorage.setItem("nk-pending", JSON.stringify({ address, time: Date.now() })); } catch {}
+      router.replace("/auth/check-email");
+    } catch { toast.error(authMessage()); } finally { setLoading(false); }
   };
 
   return (
@@ -59,7 +58,7 @@ export default function SignupPage() {
               <User className="h-7 w-7 text-[var(--accent)]" />
             </div>
             <h1 className="text-2xl font-bold text-foreground">Create Account</h1>
-            <p className="text-muted mt-1">Join NK Aqua and start building</p>
+            <p className="text-muted mt-1">Create your NK Aqua account</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -103,6 +102,8 @@ export default function SignupPage() {
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-dim" />
               <input
                 type={showPassword ? "text" : "password"}
+                aria-label="Confirm password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm password"

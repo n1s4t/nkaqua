@@ -1,7 +1,7 @@
 "use client";
 
 import { safeReturnPath } from "@/lib/security";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -16,21 +16,33 @@ export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
 
+  const [confirmationFailed, setConfirmationFailed] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("error") === "confirmation") {
+      const frame = requestAnimationFrame(() => {
+        setConfirmationFailed(true);
+        history.replaceState(history.state, "", "/auth/login");
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Welcome back!");
-      router.push(safeReturnPath(new URLSearchParams(window.location.search).get("next")));
-      router.refresh();
-    }
+      if (error) {
+        toast.error(error.status === 429 ? "Too many attempts. Try again later." : "Sign-in failed. Check your credentials and confirm your email.");
+      } else {
+        toast.success("Welcome back!");
+        router.push(safeReturnPath(new URLSearchParams(window.location.search).get("next")));
+        router.refresh();
+      }
 
-    setLoading(false);
+    } catch { toast.error("Check your connection and try again."); } finally { setLoading(false); }
   };
 
   return (
@@ -46,6 +58,7 @@ export default function LoginPage() {
             <p className="text-muted mt-1">Sign in to your NK Aqua account</p>
           </div>
 
+          {confirmationFailed && <p role="alert" className="mb-4 text-danger">This link could not be confirmed. Open it in the original browser or request a new email below.</p>}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-dim" />
@@ -95,6 +108,10 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm text-accent">
+            <Link href="/auth/forgot-password">Forgot password?</Link>
+            <Link href="/auth/check-email">Verify email</Link>
+          </div>
           <div className="mt-6 text-center">
             <p className="text-muted text-sm">
               Don&apos;t have an account?{" "}
