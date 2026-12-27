@@ -11,18 +11,17 @@ import { AuthProvider } from "@/app/context/AuthContext";
 import { ThemeProvider } from "@/app/context/ThemeContext";
 import { Toaster } from "sonner";
 import { themeBootstrap } from "@/lib/theme";
-import { MotionPreference } from "@/app/components/MotionPreference";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: "variable",
 });
 
 const playfair = Playfair_Display({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: "variable",
 });
 
 export const metadata: Metadata = {
@@ -49,11 +48,10 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider>
-          <MotionPreference>
           <AuthProvider>
             <CartProvider>
               <Header />
-              <main className="flex-1 pt-[88px]">{children}</main>
+              <main className="flex-1 pt-[72px]">{children}</main>
               <Footer />
               <FloatingWhatsApp />
               <SiteAnalytics />
@@ -69,7 +67,6 @@ export default function RootLayout({
               />
             </CartProvider>
           </AuthProvider>
-          </MotionPreference>
         </ThemeProvider>
       </body>
     </html>

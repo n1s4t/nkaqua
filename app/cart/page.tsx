@@ -57,9 +57,9 @@ export default function CartPage() {
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             {items.map((item) => (
-              <div key={item.id} className="glass-card rounded-2xl p-4 flex gap-4 items-center group">
+              <div key={item.id} className="glass-card rounded-2xl p-4 flex flex-wrap sm:flex-nowrap gap-3 sm:gap-4 items-center group">
                 <Link href={`/shop/${item.slug}`} className="flex-shrink-0">
-                  <div className="relative h-24 w-24 rounded-xl overflow-hidden bg-bg-soft">
+                  <div className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-xl overflow-hidden bg-bg-soft">
                     <SafeImage src={item.image} alt={item.name} fill className="object-cover group-hover:scale-110 transition duration-500" />
                   </div>
                 </Link>
@@ -76,7 +76,7 @@ export default function CartPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 ml-auto">
                   <div className="flex items-center gap-2 bg-bg-soft/80 rounded-xl border border-border">
                     <button aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-2 hover:text-[var(--accent)] transition text-muted">
                       <Minus className="h-4 w-4" />
@@ -88,6 +88,7 @@ export default function CartPage() {
                   </div>
 
                   <button
+                    aria-label={`Remove ${item.name} from cart`}
                     onClick={() => { removeItem(item.id); toast.success("Removed from cart"); }}
                     className="p-2 text-dim hover:text-danger transition"
                   >
@@ -125,7 +126,7 @@ export default function CartPage() {
 
               <div className="mt-4 flex items-center gap-2 text-dim text-base">
                 <Package className="h-4 w-4" />
-                <span>Free shipping on orders over ৳2000</span>
+                <span>Delivery charges confirmed when ordering</span>
               </div>
             </div>
           </div>

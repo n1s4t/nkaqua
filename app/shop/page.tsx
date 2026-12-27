@@ -2,346 +2,57 @@ export const dynamic = "force-dynamic";
 
 import { supabase } from "@/lib/supabase";
 import ProductGrid from "@/app/components/ProductGrid";
-import { CATEGORIES, CATEGORY_SLUGS } from "@/app/data/categories";
-import {
-  Fish,
-  Waves,
-  ChevronRight,
-  AlertTriangle,
-  Leaf,
-  Apple,
-  Wrench,
-  Package,
-  LayoutGrid,
-  Tag,
-} from "lucide-react";
+import { CATEGORIES, CATEGORY_SLUGS, categoryLabel, subcategoryLabel } from "@/app/data/categories";
+import { catalogHref, CATALOG_CARD_FIELDS, PAGE_SIZE, parseCatalogParams, searchPattern, SORT_OPTIONS, type CatalogParams } from "@/lib/catalog";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-interface ShopPageProps {
-  searchParams: Promise<{ category?: string; subcategory?: string }>;
-}
-
-function getCategoryFromSlug(slug: string): string | undefined {
-  return Object.keys(CATEGORY_SLUGS).find(
-    (key) => CATEGORY_SLUGS[key] === slug.toLowerCase()
-  );
-}
-
-const categoryMeta: Record<
-  string,
-  { icon: React.ElementType; gradient: string; border: string; text: string; bg: string }
-> = {
-  Fish: {
-    icon: Fish,
-    gradient: "bg-category-fish/15 text-category-fish",
-    border: "border-category-fish/20",
-    text: "text-category-fish",
-    bg: "bg-category-fish/10",
-  },
-  Plant: {
-    icon: Leaf,
-    gradient: "bg-category-plant/15 text-category-plant",
-    border: "border-category-plant/20",
-    text: "text-category-plant",
-    bg: "bg-category-plant/10",
-  },
-  Food: {
-    icon: Apple,
-    gradient: "bg-category-food/15 text-category-food",
-    border: "border-category-food/20",
-    text: "text-category-food",
-    bg: "bg-category-food/10",
-  },
-  Accessories: {
-    icon: Wrench,
-    gradient: "bg-category-accessories/15 text-category-accessories",
-    border: "border-category-accessories/20",
-    text: "text-category-accessories",
-    bg: "bg-category-accessories/10",
-  },
-  Others: {
-    icon: Package,
-    gradient: "bg-category-others/15 text-category-others",
-    border: "border-category-others/20",
-    text: "text-category-others",
-    bg: "bg-category-others/10",
-  },
-};
-
-export default async function ShopPage({ searchParams }: ShopPageProps) {
-  const params = await searchParams;
-  const categorySlug = params.category?.toLowerCase();
-  const subcategorySlug = params.subcategory?.toLowerCase().replace(/^chikc-lids$/, 'cichlids');
-
-  const activeCategory = categorySlug
-    ? getCategoryFromSlug(categorySlug)
-    : undefined;
-  const activeSubcategory = subcategorySlug
-    ? Object.entries(CATEGORIES)
-        .flatMap(([, subs]) => subs)
-        .find(
-          (sub) =>
-            sub.toLowerCase().replace(/\s+/g, "-") === subcategorySlug
-        )
-    : undefined;
-
-  let query = supabase
-    .from("products")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (activeCategory) {
-    query = query.eq("category", activeCategory);
-  }
-  if (activeSubcategory) {
-    query = query.eq("subcategory", activeSubcategory);
-  }
-
-  let { data: products, error } = await query;
-
-  let filterError = false;
-  if (error && activeCategory) {
-    filterError = true;
-    const fallback = await supabase
-      .from("products")
-      .select("*")
-      .order("created_at", { ascending: false });
-    products = fallback.data;
-    error = fallback.error;
-  }
-
-  if (error) {
-    const isConnectionError =
-      error.message?.includes("fetch failed") ||
-      error.message?.includes("Network") ||
-      error.message?.includes("ECONNREFUSED") ||
-      error.message?.includes("ETIMEDOUT");
-
-    const isMissingColumn =
-      error.message?.includes("column") ||
-      error.message?.includes("does not exist");
-
-    void isMissingColumn;
-
-    const isMissingTable =
-      error.message?.includes("Could not find the table") ||
-      error.message?.includes("relation") ||
-      error.message?.includes("42P01");
-
-    return (
-      <section className="min-h-screen bg-[var(--bg)]">
-        <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
-          <div className="flex flex-col lg:flex-row gap-8">
-            <aside className="lg:w-72 flex-shrink-0">
-              <div className="glass rounded-2xl p-5 sticky top-24 border border-border">
-                <SidebarCategories
-                  activeCategory={activeCategory}
-                  activeSubcategory={activeSubcategory}
-                />
-              </div>
-            </aside>
-
-            <div className="flex-1">
-              <div className="text-center p-8 glass-card rounded-2xl">
-                <Fish className="h-12 w-12 text-[var(--accent)] mx-auto mb-4" />
-                <h2 className="font-display text-xl font-semibold text-foreground">
-                  {isConnectionError
-                    ? "Unable to reach the store"
-                    : "Store is being set up"}
-                </h2>
-                <p className="text-muted mt-2">
-                  {isConnectionError
-                    ? "Please check your internet connection and try again."
-                    : "We're getting things ready for you."}
-                </p>
-                {isMissingTable && (
-                  <div className="mt-4 bg-warning/10 border border-warning/20 text-warning text-sm px-4 py-2 rounded-lg max-w-lg mx-auto">
-                    Run <code>supabase-setup.sql</code> in your Supabase SQL
-                    Editor to create the products table.
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  const totalCount = products?.length || 0;
+export default async function ShopPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
+  const filters = parseCatalogParams(await searchParams);
+  const { activeCategory, activeSubcategory, q, sort, page } = filters;
+  const from = (page - 1) * PAGE_SIZE;
+  let query = supabase.from("products").select(CATALOG_CARD_FIELDS);
+  if (activeCategory) query = query.eq("category", activeCategory);
+  if (activeSubcategory) query = query.eq("subcategory", activeSubcategory);
+  if (q) query = query.ilike("name", searchPattern(q));
+  if (sort === "price-low" || sort === "price-high") query = query.order("price", { ascending: sort === "price-low" });
+  else if (sort === "name") query = query.order("name", { ascending: true });
+  else query = query.order("created_at", { ascending: false });
+  // Read one extra row to know whether there is a next page without an expensive total count.
+  const { data, error } = await query.order("id", { ascending: false }).range(from, from + PAGE_SIZE);
+  const products = (data ?? []).slice(0, PAGE_SIZE);
+  const hasNext = (data?.length ?? 0) > PAGE_SIZE;
+  const label = activeSubcategory ? subcategoryLabel(activeSubcategory) : activeCategory ? categoryLabel(activeCategory) : "All products";
+  const filterLink = (selected: boolean) => `inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${selected ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface text-muted hover:text-foreground hover:border-control-border"}`;
 
   return (
-    <section className="min-h-screen bg-[var(--bg)]">
-      <div className="relative bg-bg-soft overflow-hidden">
-
-        <div className="max-w-7xl mx-auto px-6 py-16 md:py-24 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <Waves className="h-6 w-6 text-[var(--accent)]" />
-                <span className="text-accent text-base font-medium uppercase tracking-wider">
-                  Freshwater & Marine
-                </span>
-              </div>
-              <h1 className="font-display text-5xl md:text-7xl font-bold text-foreground mb-4">
-                {activeCategory || "Fish Collection"}
-              </h1>
-              <p className="text-muted text-lg md:text-xl max-w-xl">
-                {activeSubcategory
-                  ? `Browse ${activeSubcategory} ${activeCategory?.toLowerCase() || ""} products.`
-                  : activeCategory
-                  ? `Discover our ${activeCategory.toLowerCase()} collection.`
-                  : "Discover vibrant, healthy aquarium fish shipped directly to your door."}
-              </p>
-            </div>
-            <div className="hidden md:flex flex-col items-end gap-2">
-              <div className="glass rounded-2xl p-4 text-center border border-border min-w-[140px]">
-                <p className="text-[var(--accent)] text-4xl font-bold">{totalCount}</p>
-                <p className="text-muted text-base">{activeSubcategory || activeCategory || "Species"} available</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--bg)] to-transparent" />
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-9">
+      <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">{label}</h1>
+      <nav aria-label="Product categories" className="mt-5 flex flex-wrap gap-2">
+        <Link href={catalogHref(filters, { activeCategory: undefined, activeSubcategory: undefined, page: 1 })} aria-current={!activeCategory && !activeSubcategory ? "page" : undefined} prefetch={false} className={filterLink(!activeCategory && !activeSubcategory)}>All products</Link>
+        {Object.keys(CATEGORIES).map(category => <Link key={category} href={catalogHref(filters, { activeCategory: category, activeSubcategory: undefined, page: 1 })} aria-current={activeCategory === category ? "page" : undefined} prefetch={false} className={filterLink(activeCategory === category)}>{categoryLabel(category)}</Link>)}
+      </nav>
+      {activeCategory && CATEGORIES[activeCategory].length > 1 && <nav aria-label="Subcategories" className="mt-3 flex flex-wrap items-center gap-2">
+        <Link className={filterLink(!activeSubcategory)} aria-current={!activeSubcategory ? "page" : undefined} prefetch={false} href={catalogHref(filters, { activeSubcategory: undefined, page: 1 })}>All {categoryLabel(activeCategory).toLowerCase()}</Link>
+        {CATEGORIES[activeCategory].map(sub => <Link key={sub} className={filterLink(activeSubcategory === sub)} aria-current={activeSubcategory === sub ? "page" : undefined} prefetch={false} href={catalogHref(filters, { activeSubcategory: sub, page: 1 })}>{subcategoryLabel(sub)}</Link>)}
+      </nav>}
+      <form method="get" action="/shop" className="mt-5 grid items-end gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:p-4">
+        {activeCategory && <input type="hidden" name="category" value={CATEGORY_SLUGS[activeCategory]} />}
+        {activeSubcategory && <input type="hidden" name="subcategory" value={activeSubcategory.toLowerCase().replace(/\s+/g, "-")} />}
+        <label className="min-w-0 text-sm font-medium text-muted">Search products<input name="q" type="search" defaultValue={q} maxLength={100} placeholder="Search by product name" className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-foreground" /></label>
+        <label className="text-sm font-medium text-muted">Sort by<select name="sort" defaultValue={sort} className="mt-1 block h-11 w-full rounded-lg border border-control-border bg-bg-soft px-3 text-foreground">{Object.entries(SORT_OPTIONS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
+        <button type="submit" className="inline-flex h-11 justify-center items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover"><Search aria-hidden="true" className="size-4" /> Apply</button>
+      </form>
+      <div className="flex flex-wrap items-center justify-between gap-2 my-5">
+        <p className="text-sm text-muted">{error ? "Catalog unavailable" : products.length ? `Showing ${from + 1}–${from + products.length}${q ? ` for “${q}”` : ""}` : "No matching products"}</p>
+        {(q || activeCategory || activeSubcategory || sort !== "newest") && <Link href="/shop" className="text-sm text-accent hover:underline">Clear filters</Link>}
       </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
-        <div className="flex flex-col lg:flex-row gap-8">
-          <aside className="lg:w-72 flex-shrink-0">
-            <div className="sticky top-24 space-y-6">
-              <div className="glass rounded-2xl p-4 border border-border flex items-center gap-3">
-                <LayoutGrid className="h-5 w-5 text-[var(--accent)]" />
-                <div>
-                  <p className="text-base font-semibold text-foreground">Browse Categories</p>
-                  <p className="text-sm text-dim">{Object.keys(CATEGORIES).length} main categories</p>
-                </div>
-              </div>
-
-              <div className="glass rounded-2xl p-4 border border-border">
-                {filterError && (
-                  <div className="mb-4 bg-warning/10 border border-warning/20 text-warning text-sm px-3 py-2 rounded-lg flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                    <span>
-                      Category columns missing in database. Showing all products.
-                      <Link href="/admin" className="underline hover:text-warning">Add them in Admin →</Link>
-                    </span>
-                  </div>
-                )}
-                <SidebarCategories activeCategory={activeCategory} activeSubcategory={activeSubcategory} />
-              </div>
-
-              <div className="glass rounded-2xl p-4 border border-border bg-gradient-to-br from-[var(--accent)]/5 to-transparent">
-                <div className="flex items-center gap-2 mb-2">
-                  <Tag className="h-4 w-4 text-[var(--accent)]" />
-                  <span className="text-base font-medium text-foreground">Free Delivery</span>
-                </div>
-                <p className="text-sm text-muted leading-relaxed">On all orders over ৳5000. Fresh, healthy fish delivered to your door across Bangladesh.</p>
-              </div>
-            </div>
-          </aside>
-
-          <div className="flex-1">
-            <div className="flex flex-wrap justify-between items-end mb-10 gap-4">
-              <div>
-                <h2 className="font-display text-3xl md:text-4xl font-semibold text-foreground">
-                  {activeSubcategory || activeCategory || "Explore our collection"}
-                </h2>
-                <p className="text-dim text-base mt-1">
-                  {activeSubcategory || activeCategory
-                    ? `Showing ${totalCount} result${totalCount !== 1 ? "s" : ""}`
-                    : "Curated for quality & beauty"}
-                </p>
-              </div>
-              <div className="text-base text-dim glass px-4 py-2 rounded-full border border-border">
-                {totalCount} products
-              </div>
-            </div>
-            <ProductGrid products={products || []} />
-          </div>
-        </div>
-      </div>
+      {error ? <div role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-muted">We couldn&apos;t load products. Please try again shortly.</div> : <ProductGrid products={products} />}
+      {!error && (page > 1 || hasNext) && <nav aria-label="Catalog pagination" className="mt-8 flex items-center justify-center gap-3">
+        {page > 1 && <Link href={catalogHref(filters, { page: page - 1 })} prefetch={false} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-control-border px-4 text-foreground hover:bg-bg-elevated"><ChevronLeft className="size-4" aria-hidden="true" /> Previous</Link>}
+        <span className="text-sm text-muted">Page {page}</span>
+        {hasNext && page < 10000 && <Link href={catalogHref(filters, { page: page + 1 })} prefetch={false} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-control-border px-4 text-foreground hover:bg-bg-elevated">Next <ChevronRight className="size-4" aria-hidden="true" /></Link>}
+      </nav>}
     </section>
-  );
-}
-
-function SidebarCategories({
-  activeCategory,
-  activeSubcategory,
-}: {
-  activeCategory?: string;
-  activeSubcategory?: string;
-}) {
-  return (
-    <div className="space-y-2">
-      <Link
-        href="/shop"
-        className={`flex items-center gap-3 px-3 py-3 rounded-xl text-base font-medium transition-all border ${
-          !activeCategory
-            ? "bg-accent/10 text-[var(--accent)] border-border shadow-sm"
-            : "text-muted hover:text-foreground hover:bg-[var(--text)]/5 border-transparent"
-        }`}
-      >
-        <div className={`h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 ${!activeCategory ? "bg-primary hover:bg-primary-hover" : "bg-[var(--text)]/5"}`}>
-          <LayoutGrid className={`h-4 w-4 ${!activeCategory ? "text-white" : "text-dim"}`} />
-        </div>
-        <span className="flex-1">All Products</span>
-        {!activeCategory && <ChevronRight className="h-4 w-4" />}
-      </Link>
-
-      {Object.entries(CATEGORIES).map(([cat, subs]) => {
-        const catSlug = CATEGORY_SLUGS[cat];
-        const isActive = activeCategory === cat;
-        const meta = categoryMeta[cat] || {
-          icon: Package,
-          gradient: "bg-category-others/15 text-category-others",
-          border: "border-category-others/20",
-          text: "text-category-others",
-          bg: "bg-category-others/10",
-        };
-        const Icon = meta.icon;
-
-        return (
-          <div key={cat} className="space-y-1">
-            <Link
-              href={`/shop?category=${catSlug}`}
-              className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-base font-medium transition-all border ${
-                isActive && !activeSubcategory
-                  ? `${meta.bg} ${meta.text} ${meta.border} shadow-sm`
-                  : "text-muted hover:text-foreground hover:bg-[var(--text)]/5 border-transparent"
-              }`}
-            >
-              <div className={`h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all ${isActive && !activeSubcategory ? meta.gradient : "bg-[var(--text)]/5 group-hover:scale-110"}`}>
-                <Icon className={`h-4 w-4 ${isActive && !activeSubcategory ? "text-current" : "text-dim group-hover:text-foreground"}`} />
-              </div>
-              <span className="flex-1">{cat}</span>
-              {isActive && !activeSubcategory && <ChevronRight className={`h-4 w-4 ${meta.text}`} />}
-            </Link>
-
-            {isActive && subs.length > 0 && (
-              <div className="ml-3 pl-3 border-l-2 border-border space-y-1 pt-1">
-                {subs.map((sub) => {
-                  const subSlug = sub.toLowerCase().replace(/\s+/g, "-");
-                  const isSubActive = activeSubcategory === sub;
-                  return (
-                    <Link
-                      key={sub}
-                      href={`/shop?category=${catSlug}&subcategory=${subSlug}`}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${
-                        isSubActive
-                          ? `${meta.bg} ${meta.text} ${meta.border}`
-                          : "text-dim hover:text-foreground hover:bg-[var(--text)]/5 border-transparent"
-                      }`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${isSubActive ? meta.gradient : "bg-[var(--text)]/20"}`} />
-                      {sub}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
   );
 }

@@ -21,48 +21,20 @@ import {
   ArrowRight,
   Home,
   Phone,
-  Search,
-  Fish,
-  Leaf,
-  Apple,
-  Wrench,
-  Package,
-  LayoutGrid,
-  ChevronRight,
 } from "lucide-react";
-import { CATEGORIES, CATEGORY_SLUGS } from "@/app/data/categories";
-
-const categoryMeta: Record<string, { icon: React.ElementType; gradient: string }> = {
-  Fish: { icon: Fish, gradient: "bg-category-fish/15 text-category-fish" },
-  Plant: { icon: Leaf, gradient: "bg-category-plant/15 text-category-plant" },
-  Food: { icon: Apple, gradient: "bg-category-food/15 text-category-food" },
-  Accessories: { icon: Wrench, gradient: "bg-category-accessories/15 text-category-accessories" },
-  Others: { icon: Package, gradient: "bg-category-others/15 text-category-others" },
-};
 
 export default function Header() {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const cartPanel = useRef<HTMLDivElement>(null);
   const mobilePanel = useRef<HTMLDivElement>(null);
-  const catRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const { totalItems, items, isOpen, setIsOpen, updateQuantity, removeItem, totalPrice } = useCart();
   const { user, signOut } = useAuth();
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (catRef.current && !catRef.current.contains(e.target as Node)) setCatOpen(false);
       if (userRef.current && !userRef.current.contains(e.target as Node)) setUserOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -104,24 +76,17 @@ export default function Header() {
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (catOpen) { setCatOpen(false); catRef.current?.querySelector("button")?.focus(); }
       if (userOpen) { setUserOpen(false); userRef.current?.querySelector("button")?.focus(); }
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [catOpen, userOpen]);
+  }, [userOpen]);
 
   const isActive = (path: string) => pathname === path;
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 border-b ${
-          scrolled
-            ? "h-[72px] glass-strong shadow-lg border-border"
-            : "h-[80px] bg-bg-soft border-border"
-        }`}
-      >
+      <header className="fixed top-0 left-0 w-full z-50 h-[72px] bg-bg-soft border-b border-border">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-full flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group">
@@ -129,6 +94,8 @@ export default function Header() {
               <SafeImage
                 src="/logo.jpeg"
                 alt="NK Aqua"
+                width={40}
+                height={40}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -139,31 +106,15 @@ export default function Header() {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center bg-[var(--text)]/[0.03] rounded-2xl p-1 border border-[var(--text)]/[0.08]">
-            <Link
-              href="/"
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-base font-medium transition-all ${
-                isActive("/")
-                  ? "bg-[var(--accent)]/15 text-[var(--accent)] border border-border"
-                  : "text-muted hover:text-foreground hover:bg-[var(--text)]/5 border border-transparent"
-              }`}
-            >
-              <Home className="h-4 w-4" />
-              Home
-            </Link>
-
-            <Link
-              href="/contact"
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-base font-medium transition-all ${
-                isActive("/contact")
-                  ? "bg-[var(--accent)]/15 text-[var(--accent)] border border-border"
-                  : "text-muted hover:text-foreground hover:bg-[var(--text)]/5 border border-transparent"
-              }`}
-            >
-              <Phone className="h-4 w-4" />
-              Contact
-            </Link>
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-2">
+            {[
+              { href: "/", text: "Home" },
+              { href: "/shop", text: "Shop" },
+              { href: "/contact", text: "Contact" },
+            ].map(({ href, text }) => {
+              const active = href === "/shop" ? pathname.startsWith("/shop") : isActive(href);
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${active ? "bg-accent/10 text-accent" : "text-muted hover:bg-bg-elevated hover:text-foreground"}`}>{text}</Link>;
+            })}
           </nav>
 
           {/* Right Actions */}
@@ -171,14 +122,9 @@ export default function Header() {
             {/* Theme Toggle */}
             <ThemeToggle />
 
-            {/* Search */}
-            <Link href="/shop" aria-label="Browse products" className="p-2.5 text-muted hover:text-[var(--accent)] transition rounded-xl hover:bg-[var(--text)]/5">
-              <Search className="h-5 w-5" />
-            </Link>
-
             {/* Cart */}
             <button
-              aria-label="Open cart" aria-expanded={isOpen} aria-controls="cart-drawer" onClick={() => setIsOpen(true)}
+              aria-label={`Open cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`} aria-expanded={isOpen} aria-controls="cart-drawer" onClick={() => setIsOpen(true)}
               className="relative p-2.5 text-muted hover:text-[var(--accent)] transition rounded-xl hover:bg-[var(--text)]/5"
             >
               <ShoppingCart className="h-5 w-5" />
@@ -188,98 +134,6 @@ export default function Header() {
                 </span>
               )}
             </button>
-
-            <div className="h-6 w-px bg-[var(--text)]/10 mx-1" />
-
-            {/* Shop CTA */}
-            <div
-              ref={catRef}
-              className="relative"
-              onMouseEnter={() => setCatOpen(true)}
-              onMouseLeave={() => setCatOpen(false)}
-            >
-              <button
-                aria-expanded={catOpen}
-                onClick={() => setCatOpen((prev) => !prev)}
-                className={`flex items-center gap-2 pl-4 pr-3 py-2.5 rounded-xl text-base font-semibold transition-all cursor-pointer border ${
-                  catOpen || pathname.startsWith("/shop")
-                    ? "bg-primary-hover text-on-primary border-control-border shadow-sm"
-                    : "bg-primary hover:bg-primary-hover text-on-primary border-transparent shadow-sm"
-                }`}
-              >
-                <ShoppingBag className="h-4 w-4" />
-                Shop Now
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${catOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {catOpen && (
-                <div className="absolute top-full right-0 pt-3 w-[28rem]">
-                  <div className="glass-strong rounded-2xl shadow-2xl overflow-hidden border border-border">
-                    <div className="px-5 py-4 bg-accent/10 border-b border-border flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <LayoutGrid className="h-5 w-5 text-[var(--accent)]" />
-                        <span className="text-lg font-bold text-foreground tracking-tight">Shop by Category</span>
-                      </div>
-                      <Link
-                        href="/shop"
-                        onClick={() => setCatOpen(false)}
-                        className="text-sm text-[var(--accent)] hover:text-foreground transition flex items-center gap-1"
-                      >
-                        View All <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-
-                    <div className="p-3 grid grid-cols-2 gap-2">
-                      {Object.entries(CATEGORIES).map(([cat, subs]) => {
-                        const meta = categoryMeta[cat] || { icon: Package, gradient: "bg-category-others/15 text-category-others" };
-                        const Icon = meta.icon;
-                        return (
-                          <div key={cat} className="group">
-                            <Link
-                              href={`/shop?category=${CATEGORY_SLUGS[cat]}`}
-                              onClick={() => setCatOpen(false)}
-                              className="flex items-start gap-3 p-3 rounded-xl transition-all border border-transparent hover:border-border hover:bg-[var(--accent)]/5"
-                            >
-                              <div className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0 ${meta.gradient}`}>
-                                <Icon className="h-5 w-5" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-base font-semibold text-foreground group-hover:text-[var(--accent)] transition">
-                                    {cat}
-                                  </span>
-                                  <ChevronRight className="h-3.5 w-3.5 text-dim group-hover:text-[var(--accent)] transition" />
-                                </div>
-                                <div className="mt-1.5 flex flex-wrap gap-1">
-                                  {subs.slice(0, 3).map((sub) => (
-                                    <span
-                                      key={sub}
-                                      className="text-xs px-1.5 py-0.5 rounded bg-[var(--text)]/5 text-dim border border-[var(--text)]/5"
-                                    >
-                                      {sub}
-                                    </span>
-                                  ))}
-                                  {subs.length > 3 && (
-                                    <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--text)]/5 text-muted border border-[var(--text)]/5">
-                                      +{subs.length - 3}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </Link>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="px-5 py-3 bg-accent/5 border-t border-border flex items-center justify-between">
-                      <span className="text-sm text-muted">Free delivery on orders over ৳5000</span>
-                      <span className="text-sm text-[var(--accent)] font-medium">New arrivals weekly →</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* Auth */}
             {user ? (
@@ -326,7 +180,7 @@ export default function Header() {
           {/* Mobile */}
           <div className="flex lg:hidden items-center gap-2">
             <ThemeToggle />
-            <button aria-label="Open cart" aria-expanded={isOpen} aria-controls="cart-drawer" onClick={() => setIsOpen(true)} className="relative p-2 text-muted">
+            <button aria-label={`Open cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`} aria-expanded={isOpen} aria-controls="cart-drawer" onClick={() => setIsOpen(true)} className="relative p-2 text-muted">
               <ShoppingCart className="h-5 w-5" />
               {totalItems > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-primary hover:bg-primary-hover text-white text-[10px] font-bold rounded-full flex items-center justify-center">

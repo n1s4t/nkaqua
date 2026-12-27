@@ -34,6 +34,10 @@ Checkout prepares a WhatsApp message; it does not submit a payment or automatica
 
 The document root uses `data-theme="light"` or `data-theme="dark"`. Theme colors are defined in `app/globals.css`. Use the semantic background, foreground, accent, primary-action, status and category tokens for new UI. Use `text-on-primary` on solid primary actions.
 
-The navigation sun/moon button switches between light and dark. The adjacent monitor button restores the system preference. The site follows the system by default and saves explicit choices under `nkaqua-theme` in localStorage. A static first-paint script applies the preference before hydration. The browser's native View Transition API animates user-initiated changes for 600 ms. Reduced-motion settings and unsupported browsers switch immediately. Existing animation dependencies are unchanged.
+The navigation sun/moon button switches between light and dark. The adjacent monitor button restores the system preference. The site follows the system by default and saves explicit choices under `nkaqua-theme` in localStorage. A static first-paint script applies the preference before hydration. The browser's native View Transition API animates user-initiated changes for 600 ms. Reduced-motion settings and unsupported browsers switch immediately. The native theme animation is the only page-wide animation. The removed Framer Motion dependency is no longer required.
 
 Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` before changing the palette or transition. Theme tests check persistence resolution and contrast for semantic colors. Verify image overlays and dynamic content manually as well as with an automated accessibility scanner.
+
+## Catalog layout
+
+Category labels are presentation-only. Keep the current Supabase values and existing query-string slugs when editing labels. Public catalog queries select the fields used by cards and page through 24 products at a time, without counting the entire table. Search and ordering run on the database. The homepage shows eight recent products and does not automatically rotate images. Product data remains live rather than being cached across requests.

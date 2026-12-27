@@ -4,7 +4,7 @@ import SafeImage from "@/app/components/SafeImage";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { CATEGORIES } from "@/app/data/categories";
+import { CATEGORIES, categoryLabel, subcategoryLabel } from "@/app/data/categories";
 import { SEED_PRODUCTS } from "@/app/data/seed-products";
 import {
   Plus,
@@ -304,7 +304,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
               <div className="bg-primary hover:bg-primary-hover px-6 py-4">
                 <h2 className="text-white font-semibold text-lg flex items-center gap-2">
                   {editingId ? <Pencil className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-                  {editingId ? "Edit Fish" : "Add New Fish"}
+                  {editingId ? "Edit Product" : "Add New Product"}
                 </h2>
               </div>
               <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -357,7 +357,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                     <option value="" className="bg-[var(--bg-soft)] text-foreground">Select category</option>
                     {Object.keys(CATEGORIES).map((cat) => (
                       <option key={cat} value={cat} className="bg-[var(--bg-soft)] text-foreground">
-                        {cat}
+                        {categoryLabel(cat)}
                       </option>
                     ))}
                   </select>
@@ -375,7 +375,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                       <option value="" className="bg-[var(--bg-soft)] text-foreground">Select subcategory</option>
                       {CATEGORIES[form.category]?.map((sub) => (
                         <option key={sub} value={sub} className="bg-[var(--bg-soft)] text-foreground">
-                          {sub}
+                          {subcategoryLabel(sub)}
                         </option>
                       ))}
                     </select>
@@ -445,9 +445,9 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : editingId ? (
-                      "Update Fish"
+                      "Update Product"
                     ) : (
-                      "Publish Fish"
+                      "Publish Product"
                     )}
                   </button>
                 </div>
@@ -511,8 +511,8 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                           <p className="text-xs text-dim">/{product.slug}</p>
                           {product.category && (
                             <p className="text-xs text-muted mt-0.5">
-                              {product.category}
-                              {product.subcategory && ` â€º ${product.subcategory}`}
+                              {categoryLabel(product.category)}
+                              {product.subcategory && ` › ${subcategoryLabel(product.subcategory)}`}
                             </p>
                           )}
                           {product.image_urls && product.image_urls.length > 1 && (
