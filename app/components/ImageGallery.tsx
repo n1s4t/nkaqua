@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 import SafeImage from "./SafeImage";
 
@@ -14,14 +14,14 @@ export default function ImageGallery({
   const [selectedImage, setSelectedImage] = useState(
     images[0] || "/placeholder.svg"
   );
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightbox = useRef<HTMLDialogElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const allImages = images.length > 0 ? images : ["/placeholder.svg"];
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
-    setLightboxOpen(true);
+    lightbox.current?.showModal();
   };
 
   const nextImage = () => {
@@ -35,8 +35,8 @@ export default function ImageGallery({
   return (
     <>
       <div className="space-y-4">
-        <div
-          className="relative aspect-square w-full bg-bg-soft rounded-2xl overflow-hidden cursor-zoom-in group border border-[var(--border)]"
+        <button type="button" aria-label={`Open ${productName} image gallery`}
+          className="relative block aspect-square w-full bg-bg-soft rounded-2xl overflow-hidden cursor-zoom-in group border border-[var(--border)]"
           onClick={() => openLightbox(allImages.indexOf(selectedImage))}
         >
           <SafeImage
@@ -45,10 +45,10 @@ export default function ImageGallery({
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-sm rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition border border-white/10">
+          <div className="absolute bottom-3 right-3 bg-black/50 rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition border border-white/10">
             <ZoomIn className="h-4 w-4 text-white" />
           </div>
-        </div>
+        </button>
 
         {allImages.length > 1 && (
           <div className="relative">
@@ -76,23 +76,22 @@ export default function ImageGallery({
         )}
       </div>
 
-      {lightboxOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
-          onClick={() => setLightboxOpen(false)}
-        >
+      <dialog ref={lightbox} aria-label={`${productName} image gallery`} className="image-dialog fixed inset-0 m-auto h-full w-full max-h-none max-w-none bg-transparent text-white p-0" onClick={event => { if (event.target === event.currentTarget) lightbox.current?.close(); }}>
+        <div className="flex h-full items-center justify-center" onClick={event => { if (event.target === event.currentTarget) lightbox.current?.close(); }}>
           <button
-            onClick={() => setLightboxOpen(false)}
-            className="absolute top-4 right-4 text-white hover:text-gray-300 transition z-10"
+            type="button" aria-label="Close image gallery"
+            onClick={() => lightbox.current?.close()}
+            className="absolute top-4 right-4 rounded-full bg-black/90 p-2 text-white transition z-10"
           >
             <X className="h-8 w-8" />
           </button>
           <button
+            type="button" aria-label="Previous image"
             onClick={(e) => {
               e.stopPropagation();
               prevImage();
             }}
-            className="absolute left-4 text-white/70 hover:text-white transition"
+            className="absolute left-4 rounded-full bg-black/90 p-2 text-white transition"
           >
             <ChevronLeft className="h-10 w-10" />
           </button>
@@ -109,19 +108,20 @@ export default function ImageGallery({
             />
           </div>
           <button
+            type="button" aria-label="Next image"
             onClick={(e) => {
               e.stopPropagation();
               nextImage();
             }}
-            className="absolute right-4 text-white/70 hover:text-white transition"
+            className="absolute right-4 rounded-full bg-black/90 p-2 text-white transition"
           >
             <ChevronRight className="h-10 w-10" />
           </button>
-          <div className="absolute bottom-4 left-0 right-0 text-center text-white/60 text-sm">
+          <div className="absolute bottom-4 left-0 right-0 text-center text-white text-sm">
             {lightboxIndex + 1} / {allImages.length}
           </div>
         </div>
-      )}
+      </dialog>
     </>
   );
 }

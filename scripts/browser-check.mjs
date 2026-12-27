@@ -74,10 +74,12 @@ try {
     const overflow = await page.evaluate(()=>document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow,false,`no horizontal overflow at ${width}px`);
   }
-  const theme = page.getByRole('button',{name:'Toggle theme'}).filter({visible:true}).first();
-  await theme.click();
+  const before = await page.locator('html').getAttribute('data-theme');
+  const target = before === 'dark' ? 'light' : 'dark';
+  await page.getByRole('button', {name: `Switch to ${target} theme`}).click();
+  await page.waitForFunction(value => document.documentElement.dataset.theme === value && !document.documentElement.classList.contains('theme-reveal'), target);
   await page.reload();
-  assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),true);
+  assert.equal(await page.locator('html').getAttribute('data-theme'), target);
   assert.deepEqual(pageErrors,[]);
   console.log('PASS: public pages, protected admin, anonymous/customer upload denial, admin login, validated WebP upload, cart persistence/recovery, theme persistence, 3 responsive widths, no browser exceptions.');
 } catch(error) {

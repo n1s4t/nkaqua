@@ -1,35 +1,15 @@
-"use client";
-
 import ProductCard from "./ProductCard";
-import { Fish } from "lucide-react";
 
-interface Product {
-  id: string;
-  name: string;
-  slug: string;
-  price: number;
-  description: string;
-  image_urls?: string[];
-  category?: string;
-  subcategory?: string;
-}
+type Product = Parameters<typeof ProductCard>[0]["product"];
 
-export default function ProductGrid({ products }: { products: Product[] }) {
-  if (!products || products.length === 0) {
-    return (
-      <div className="text-center py-20 glass-card rounded-3xl">
-        <Fish className="h-16 w-16 mx-auto text-[#38bdf8]/30 mb-4" />
-        <h3 className="text-xl font-medium text-white">No fish yet</h3>
-        <p className="text-gray-400 mt-1">Our aquarium is being stocked. Check back soon!</p>
-      </div>
-    );
+export default function ProductGrid({ products, query }: { products: Product[]; query?: string }) {
+  if (!products.length) {
+    return <div className="text-center py-10 rounded-xl border border-border bg-surface">
+      <h2 className="font-semibold text-foreground">No products found</h2>
+      <p className="mt-1 text-sm text-muted">Try another category or search term.</p>
+    </div>;
   }
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 auto-rows-fr">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
-      ))}
-    </div>
-  );
+  return <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 sm:gap-4">
+    {products.map(product => <ProductCard key={product.id} product={product} query={query} />)}
+  </div>;
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { getAdminAccess } from "@/lib/admin";
-import { isSameOrigin, validUploadLength, MAX_IMAGE_BYTES, MAX_UPLOAD_FILES } from "@/lib/security";
+import { isSameOrigin, validUploadLength, readBoundedBody, MAX_IMAGE_BYTES, MAX_UPLOAD_FILES } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -21,7 +21,11 @@ export async function POST(request: Request) {
   if (!allowed) return NextResponse.json({ error: "Too many uploads. Try again in a minute." }, { status: 429, headers: { "Retry-After": "60" } });
 
   try {
-    const form = await request.formData();
+    const body = await readBoundedBody(request);
+    if (!body || body.byteLength !== Number(request.headers.get("content-length"))) {
+      return NextResponse.json({ error: "Invalid upload size" }, { status: 413 });
+    }
+    const form = await new Response(body, { headers: { "content-type": request.headers.get("content-type")! } }).formData();
     const files = form.getAll("files");
     if (files.length < 1 || files.length > MAX_UPLOAD_FILES || files.some(file => !(file instanceof File))) {
       return NextResponse.json({ error: "Choose between 1 and 3 images" }, { status: 400 });

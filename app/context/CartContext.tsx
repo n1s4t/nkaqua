@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import { createContext, useContext, useState, useSyncExternalStore } from 'react';
-import { parseCart, type CartItem } from '@/lib/cart';
+import { parseCart, withCartAddition, type CartItem } from '@/lib/cart';
 export type { CartItem } from '@/lib/cart';
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, 'quantity'>) => void;
+  addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => boolean;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -41,10 +41,11 @@ function save(items: CartItem[]) {
   try { localStorage.setItem(KEY, cachedRaw); memoryOnly = false; } catch { memoryOnly = true; }
   window.dispatchEvent(new Event('nkaqua-cart-change'));
 }
-function addItem(item: Omit<CartItem, 'quantity'>) {
-  const items = getSnapshot();
-  const existing = items.find(entry => entry.id === item.id);
-  save(existing ? items.map(entry => entry.id === item.id ? {...entry, quantity: Math.min(999, entry.quantity+1)} : entry) : [...items, {...item, quantity:1}]);
+function addItem(item: Omit<CartItem, 'quantity'>, quantity = 1) {
+  const next = withCartAddition(getSnapshot(), item, quantity);
+  if (!next) return false;
+  save(next);
+  return true;
 }
 const removeItem = (id: string) => save(getSnapshot().filter(item => item.id !== id));
 function updateQuantity(id: string, quantity: number) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { authCallback, authMessage } from "@/lib/confirmation";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,46 +25,40 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
       return;
     }
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Account created! Check your email to confirm.");
-      router.push("/auth/login");
-    }
-
-    setLoading(false);
+    try {
+      const address = email.trim();
+      const { data, error } = await supabase.auth.signUp({
+        email: address, password,
+        options: { emailRedirectTo: authCallback(process.env.NEXT_PUBLIC_AUTH_ORIGIN) },
+      });
+      if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
+        toast.error(error.code === "weak_password" ? "Please choose a stronger password." : authMessage(error.status));
+        return;
+      }
+      if (data.session) { router.replace("/account"); return; }
+      try { sessionStorage.setItem("nk-pending", JSON.stringify({ address, time: Date.now() })); } catch {}
+      router.replace("/auth/check-email");
+    } catch { toast.error(authMessage()); } finally { setLoading(false); }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden bg-[var(--bg)]">
-      <div className="absolute inset-0">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-[var(--accent)]/10 rounded-full blur-[100px]"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#818cf8]/10 rounded-full blur-[100px]"></div>
-      </div>
 
       <div className="w-full max-w-md relative z-10">
         <div className="glass-card rounded-3xl p-8 md:p-10">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--accent)]/20 to-[#818cf8]/20 border border-[var(--accent)]/20 mb-4">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-accent/10 border border-[var(--accent)]/20 mb-4">
               <User className="h-7 w-7 text-[var(--accent)]" />
             </div>
             <h1 className="text-2xl font-bold text-foreground">Create Account</h1>
-            <p className="text-muted mt-1">Join NK Aqua and start building</p>
+            <p className="text-muted mt-1">Create your NK Aqua account</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -77,7 +72,7 @@ export default function SignupPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email address"
                 required
-                className="w-full pl-12 pr-4 py-3 bg-[var(--bg-soft)]/60 border border-[var(--border)] rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
+                className="w-full pl-12 pr-4 py-3 bg-[var(--input-bg)] border border-control-border rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
               />
             </div>
 
@@ -91,7 +86,7 @@ export default function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
                 required
-                className="w-full pl-12 pr-12 py-3 bg-[var(--bg-soft)]/60 border border-[var(--border)] rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
+                className="w-full pl-12 pr-12 py-3 bg-[var(--input-bg)] border border-control-border rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
               />
               <button
                 type="button"
@@ -107,18 +102,20 @@ export default function SignupPage() {
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-dim" />
               <input
                 type={showPassword ? "text" : "password"}
+                aria-label="Confirm password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm password"
                 required
-                className="w-full pl-12 pr-4 py-3 bg-[var(--bg-soft)]/60 border border-[var(--border)] rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
+                className="w-full pl-12 pr-4 py-3 bg-[var(--input-bg)] border border-control-border rounded-xl text-foreground placeholder-dim focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/30 transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white font-semibold rounded-xl transition-all glow-button flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-3 bg-primary hover:bg-primary-hover text-on-primary font-semibold rounded-xl transition-all glow-button flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>
                 Create Account
@@ -130,7 +127,7 @@ export default function SignupPage() {
           <div className="mt-6 text-center">
             <p className="text-muted text-sm">
               Already have an account?{" "}
-              <Link href="/auth/login" className="text-[var(--accent)] hover:opacity-80 transition font-medium">
+              <Link href="/auth/login" className="text-[var(--accent)] hover:text-accent-deep transition font-medium">
                 Sign in
               </Link>
             </p>

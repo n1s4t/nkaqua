@@ -4,18 +4,21 @@ import SafeImage from "@/app/components/SafeImage";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { CATEGORIES } from "@/app/data/categories";
-import { SEED_PRODUCTS } from "@/app/data/seed-products";
+import { CATEGORIES, categoryLabel, subcategoryLabel } from "@/app/data/categories";
+import { inventoryResults, productSlug } from "@/lib/inventory";
+import { uploadMultipleImages } from "@/lib/uploadImage";
+import { MAX_IMAGE_BYTES, MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from "@/lib/security";
+import Link from "next/link";
 import {
   Plus,
   Pencil,
   Trash2,
   X,
   Package,
-  DollarSign,
+  ExternalLink,
   Loader2,
   Image as ImageIcon,
-  Sparkles,
+  RefreshCw,
   LogOut,
 } from "lucide-react";
 
@@ -31,7 +34,7 @@ type Product = {
   created_at?: string;
 };
 
-export default function AdminDashboard({ initialProducts }: { initialProducts: Product[] }) {
+export default function AdminDashboard({ initialProducts, children }: { initialProducts: Product[]; children?: React.ReactNode }) {
   const router = useRouter();
   const supabase = createClient();
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -40,6 +43,14 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [customSlug, setCustomSlug] = useState(false);
+  const busy = loading || uploading || fetching;
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -65,45 +76,39 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
         .from("products")
         .select("*")
         .order("created_at", { ascending: false });
-      if (error) {
-        const isConnection =
-          error.message?.includes("fetch failed") ||
-          error.message?.includes("Failed to fetch") ||
-          error.message?.includes("Network") ||
-          error.message?.includes("ECONNREFUSED") ||
-          error.message?.includes("ETIMEDOUT");
-        const isAuthError =
-          error.message?.includes("Invalid API key") ||
-          error.message?.includes("JWT") ||
-          error.message?.includes("Unauthorized");
-        const isMissingTable =
-          error.message?.includes("Could not find the table") ||
-          error.message?.includes("does not exist") ||
-          error.message?.includes("relation") ||
-          error.message?.includes("42P01");
-        if (isConnection) {
-          setError("Cannot connect to database. Check your internet and make sure Supabase is active.");
-        } else if (isAuthError) {
-          setError("Supabase API key is invalid. Update NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local and restart the server.");
-        } else if (isMissingTable) {
-          setError("The products table does not exist. Run supabase-setup.sql in your Supabase SQL Editor.");
-        } else {
-          setError("Failed to load products: " + error.message);
-        }
-      }
-      setProducts(data || []);
+      if (error) throw error;
+      setProducts(data ?? []);
     } catch {
-      setError("Cannot connect to database. Check your internet and make sure Supabase is active.");
-      setProducts([]);
+      setError("Refresh failed. Showing the last loaded products. Try again.");
     } finally {
       setFetching(false);
     }
   };
 
   const [imageUrl, setImageUrl] = useState("");
+  const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!files.length || busy) return;
+    setUploadError("");
+    if (files.length > MAX_UPLOAD_FILES || files.some(file => !["image/jpeg", "image/webp", "image/png"].includes(file.type) || file.size > MAX_IMAGE_BYTES) ||
+        files.reduce((bytes, file) => bytes + file.size, 0) > MAX_UPLOAD_BYTES - 4096) {
+      setUploadError("Choose up to three JPEG, PNG or WebP images, at most 2 MB each and under 3 MB combined.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const urls = await uploadMultipleImages(files);
+      setForm(prev => ({ ...prev, imageUrls: [...prev.imageUrls, ...urls] }));
+    } catch {
+      setUploadError("Upload failed. Check file size and your connection, then try again.");
+    } finally { setUploading(false); }
+  };
+
   const addImageUrl = () => {
     const raw = imageUrl.trim();
     if (!raw) return;
+    setUploadError("");
     try {
       const url = new URL(raw);
       if (url.protocol !== 'https:' || !url.hostname.includes('.')) throw new Error();
@@ -111,7 +116,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
       setImageUrl("");
       setError(null);
     } catch {
-      setError('Enter a valid HTTPS image URL.');
+      setUploadError('Enter a valid HTTPS image URL.');
     }
   };
   const removeImage = (index: number) => {
@@ -131,8 +136,24 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
     setForm({ ...form, price: rawValue });
   };
 
+  const refreshCatalogCache = async () => {
+    try {
+      const response = await fetch("/api/catalog/invalidate", { method: "POST" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || !form.imageUrls.length) return;
+    if (imageUrl.trim()) { setUploadError("Add or clear the pending image URL before saving."); return; }
+    if (products.some(item => item.id !== editingId && item.slug === form.slug)) {
+      setError("This URL slug is taken. Choose another one.");
+      document.getElementById("product-slug")?.focus();
+      return;
+    }
     setLoading(true);
     setError(null);
     setSuccess(null);
@@ -144,7 +165,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
       }
 
       const productData = {
-        name: form.name,
+        name: form.name.trim(),
         slug: form.slug,
         price: priceNumber,
         description: form.description,
@@ -157,7 +178,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
         const { error } = await supabase
           .from("products")
           .update(productData)
-          .eq("id", editingId);
+          .eq("id", editingId).select("id").single();
         if (error) throw error;
         setSuccess("Product updated successfully!");
       } else {
@@ -166,9 +187,13 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
         setSuccess("Product published successfully!");
       }
 
+      const refreshed = await refreshCatalogCache();
       setForm({ name: "", slug: "", price: "", description: "", imageUrls: [], category: "", subcategory: "" });
+      setCustomSlug(false);
+      setUploadError("");
       setEditingId(null);
       await fetchProducts();
+      if (!refreshed) setError("Product saved. Public cache refresh failed; changes may take up to a minute to appear.");
     } catch (err: unknown) {
       setError((err instanceof Error ? err.message : "") || "Failed to save product");
     } finally {
@@ -178,6 +203,11 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
   };
 
   const startEdit = (product: Product) => {
+    if (busy) return;
+    if ((editingId || form.name || form.price || form.description || form.imageUrls.length || imageUrl) && !confirm("Replace the current form with this product?")) return;
+    setImageUrl("");
+    setUploadError("");
+    setError(null);
     setEditingId(product.id);
     setForm({
       name: product.name,
@@ -188,161 +218,125 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
       category: product.category || "",
       subcategory: product.subcategory || "",
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("editor")?.scrollIntoView();
+    document.getElementById("product-name")?.focus({ preventScroll: true });
   };
 
-  const deleteProduct = async (id: string) => {
-    if (!confirm("Are you sure? This action cannot be undone.")) return;
+  const deleteProduct = async ({ id, name }: Product) => {
+    if (busy || !confirm(`Delete “${name}”? This cannot be undone.`)) return;
+    setLoading(true);
     try {
-      const { error } = await supabase.from("products").delete().eq("id", id);
+      const { error } = await supabase.from("products").delete().eq("id", id).select("id").single();
       if (error) throw error;
+      const refreshed = await refreshCatalogCache();
       await fetchProducts();
+      if (editingId === id) cancelEdit();
       setSuccess("Product deleted.");
+      if (!refreshed) setError("Product deleted. Public cache refresh failed; changes may take up to a minute to appear.");
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
       alert("Delete failed: " + (err instanceof Error ? err.message : "Please retry"));
-    }
+    } finally { setLoading(false); }
   };
 
   const cancelEdit = () => {
+    setCustomSlug(false);
+    setUploadError("");
+    setImageUrl("");
     setEditingId(null);
     setForm({ name: "", slug: "", price: "", description: "", imageUrls: [], category: "", subcategory: "" });
     setError(null);
   };
 
-  const seedDemoData = async () => {
-    if (!confirm("This will add 20 demo products to your store. Continue?")) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const { error } = await supabase.from("products").insert(SEED_PRODUCTS);
-      if (error) throw error;
-      setSuccess("Demo products added successfully!");
-      await fetchProducts();
-    } catch (err: unknown) {
-      setError((err instanceof Error ? err.message : "") || "Failed to seed demo data. Make sure category/subcategory columns exist.");
-    } finally {
-      setLoading(false);
-      setTimeout(() => setSuccess(null), 3000);
-    }
-  };
-
-  const totalProducts = products.length;
-  const totalValue = products.reduce((sum, p) => sum + p.price, 0);
+  const visible = inventoryResults(products, search, category, sort);
+  const missing = products.filter(product => !product.image_urls?.length).length;
+  const control = "h-11 min-w-0 rounded-lg border border-control-border bg-bg-soft px-3 text-base text-foreground";
 
   return (
     <div className="min-h-screen bg-[var(--bg)] py-8 px-4 md:py-12">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8 flex items-start justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-4xl font-bold text-foreground tracking-tight">
+            <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
               Aqua<span className="text-[var(--accent)]">Manager</span>
             </h1>
-            <p className="text-muted mt-1">Manage your fish inventory with style</p>
+            <p className="text-muted mt-1">Product management</p>
           </div>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 text-sm text-muted hover:text-red-400 transition"
+            className="flex items-center gap-2 text-sm text-muted hover:text-danger transition"
           >
             <LogOut className="h-4 w-4" />
             Logout
           </button>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="glass-card p-5 flex items-center justify-between">
-            <div>
-              <p className="text-muted text-sm">Total Products</p>
-              <p className="text-3xl font-bold text-foreground">{totalProducts}</p>
-            </div>
-            <div className="h-12 w-12 bg-[var(--accent)]/10 rounded-full flex items-center justify-center border border-[var(--accent)]/20">
-              <Package className="h-6 w-6 text-[var(--accent)]" />
-            </div>
-          </div>
-          <div className="glass-card p-5 flex items-center justify-between">
-            <div>
-              <p className="text-muted text-sm">Inventory Value</p>
-              <p className="text-3xl font-bold text-foreground">&#2547;{totalValue.toLocaleString()}</p>
-            </div>
-            <div className="h-12 w-12 bg-[var(--accent)]/10 rounded-full flex items-center justify-center border border-[var(--accent)]/20">
-              <DollarSign className="h-6 w-6 text-[var(--accent)]" />
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={seedDemoData}
-            disabled={loading}
-            className="glass-card p-5 flex items-center justify-between hover:border-[var(--accent)]/30 transition text-left"
-          >
-            <div>
-              <p className="text-muted text-sm">Quick Start</p>
-              <p className="text-lg font-bold text-[var(--accent)]">Add Demo Products</p>
-            </div>
-            <div className="h-12 w-12 bg-[var(--accent)]/10 rounded-full flex items-center justify-center border border-[var(--accent)]/20">
-              <Sparkles className="h-6 w-6 text-[var(--accent)]" />
-            </div>
-          </button>
-        </div>
+        {children}
+        <nav aria-label="Inventory shortcuts" className="mb-5 flex flex-wrap items-center gap-3">
+          <a href="#inventory" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-medium text-on-primary"><Package size={18} /> Products ({products.length})</a>
+          <a href="#inventory" onClick={() => { setSearch(""); setCategory("missing"); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4"><ImageIcon size={18} /> Missing photos ({missing})</a>
+          <button disabled={busy} onClick={fetchProducts} className="inline-flex min-h-11 items-center gap-2 px-2 text-accent"><RefreshCw size={16} /> Refresh</button>
+        </nav>
 
         {/* Messages */}
         {success && (
-          <div className="bg-green-500/10 border border-green-500/20 text-green-400 px-4 py-3 rounded-xl mb-6 text-sm">
+          <div role="status" className="bg-success/10 border border-success/20 text-success px-4 py-3 rounded-xl mb-6 text-sm">
             {success}
           </div>
         )}
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-xl mb-6 text-sm">
+          <div role="alert" className="bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-xl mb-6 text-sm">
             {error}
           </div>
         )}
 
         {/* Form + Product List */}
         <div className="grid lg:grid-cols-5 gap-8">
-          <div className="lg:col-span-2">
-            <div className="glass-card overflow-hidden sticky top-24">
-              <div className="bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] px-6 py-4">
+          <div id="editor" className="min-w-0 scroll-mt-24 lg:col-span-2">
+            <div className="glass-card overflow-hidden">
+              <div className="bg-primary px-6 py-4">
                 <h2 className="text-white font-semibold text-lg flex items-center gap-2">
                   {editingId ? <Pencil className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-                  {editingId ? "Edit Fish" : "Add New Fish"}
+                  {editingId ? "Edit Product" : "Add New Product"}
                 </h2>
               </div>
-              <form onSubmit={handleSubmit} className="p-6 space-y-5">
+              <form onSubmit={handleSubmit} className="p-4 sm:p-6"><fieldset className="min-w-0 space-y-5" disabled={busy}>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Name</label>
-                  <input
+                  <label htmlFor="product-name" className="block text-sm font-medium text-muted mb-1">Name</label>
+                  <input id="product-name"
                     type="text"
                     value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value, slug: editingId ? form.slug : e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") })}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    onChange={(e) => setForm({ ...form, name: e.target.value, slug: editingId || customSlug ? form.slug : productSlug(e.target.value) })}
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Price (&#2547;)</label>
-                  <input
+                  <label htmlFor="product-price" className="block text-sm font-medium text-muted mb-1">Price (&#2547;)</label>
+                  <input id="product-price"
                     type="text"
                     inputMode="decimal"
                     value={form.price}
                     onChange={handlePriceChange}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">URL Slug</label>
-                  <input
+                  <label htmlFor="product-slug" className="block text-sm font-medium text-muted mb-1">URL Slug</label>
+                  <input id="product-slug"
                     type="text"
                     value={form.slug}
-                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
+                    maxLength={160} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Use lowercase letters, numbers and single hyphens"
+                    onChange={(e) => { setCustomSlug(true); setForm({ ...form, slug: e.target.value }); }}
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Category</label>
-                  <select
+                  <label htmlFor="product-category" className="block text-sm font-medium text-muted mb-1">Category</label>
+                  <select id="product-category"
                     value={form.category}
                     onChange={(e) =>
                       setForm({
@@ -351,13 +345,13 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                         subcategory: "",
                       })
                     }
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
                     required
                   >
                     <option value="" className="bg-[var(--bg-soft)] text-foreground">Select category</option>
                     {Object.keys(CATEGORIES).map((cat) => (
                       <option key={cat} value={cat} className="bg-[var(--bg-soft)] text-foreground">
-                        {cat}
+                        {categoryLabel(cat)}
                       </option>
                     ))}
                   </select>
@@ -365,17 +359,17 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
 
                 {form.category && (
                   <div>
-                    <label className="block text-sm font-medium text-muted mb-1">Subcategory</label>
-                    <select
-                      value={form.subcategory}
+                    <label htmlFor="product-subcategory" className="block text-sm font-medium text-muted mb-1">Subcategory</label>
+                    <select id="product-subcategory"
+                    value={form.subcategory}
                       onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
-                      className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
+                      className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition text-foreground"
                       required
                     >
                       <option value="" className="bg-[var(--bg-soft)] text-foreground">Select subcategory</option>
                       {CATEGORIES[form.category]?.map((sub) => (
                         <option key={sub} value={sub} className="bg-[var(--bg-soft)] text-foreground">
-                          {sub}
+                          {subcategoryLabel(sub)}
                         </option>
                       ))}
                     </select>
@@ -383,18 +377,23 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                 )}
 
                 <div>
+                  <label htmlFor="photo-files" className="block text-sm font-medium text-muted">Upload photos</label>
+                  <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm file:mr-2 file:rounded-lg file:bg-primary file:px-3 file:py-3 file:text-on-primary" onChange={upload} />
+                  <p className="mt-2 mb-3 text-xs text-muted">JPEG, PNG or WebP · Up to 3 files, 2 MB each, under 3 MB combined. Uploads go to storage immediately.</p>
+                  {uploading && <p role="status">Uploading photos…</p>}
+                  {uploadError && <p role="alert" className="text-danger">{uploadError}</p>}
                   <label htmlFor="image-url" className="block text-sm font-medium text-muted mb-1">Image URL</label>
                   <div className="flex gap-2">
                     <input id="image-url" type="text" inputMode="url" value={imageUrl}
                       onChange={event => setImageUrl(event.target.value)}
                       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addImageUrl(); } }}
                       placeholder="https://example.com/fish.jpg"
-                      className="min-w-0 flex-1 px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl text-foreground outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                      className="min-w-0 flex-1 px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl text-foreground outline-none focus:ring-2 focus:ring-[var(--accent)]" />
                     <button type="button" onClick={addImageUrl} disabled={!imageUrl.trim()}
-                      className="px-4 py-2 rounded-xl bg-[var(--accent)] text-white disabled:opacity-50">Add</button>
+                      className="px-4 py-2 rounded-xl bg-primary text-on-primary disabled:opacity-50">Add</button>
                   </div>
                   {form.imageUrls.length > 0 && (
-                    <div className="mt-4 grid grid-cols-3 gap-2">
+                    <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
                       {form.imageUrls.map((url, idx) => (
                         <div key={idx} className="relative group">
                           <SafeImage
@@ -404,11 +403,14 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                           />
                           <button
                             type="button"
+                            aria-label={`Remove image ${idx + 1}`}
                             onClick={() => removeImage(idx)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-md transition"
+                            className="absolute top-0 right-0 grid size-9 place-items-center bg-danger-solid text-on-primary rounded-full p-1 hover:bg-danger-solid-hover shadow-md transition"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="h-4 w-4" />
                           </button>
+                          {idx === 0 ? <span className="block py-3 text-center text-xs text-muted">Cover</span> :
+                            <button type="button" className="min-h-11 w-full text-sm text-accent" onClick={() => setForm(prev => ({ ...prev, imageUrls: [url, ...prev.imageUrls.filter((_, i) => i !== idx)] }))}>Make cover</button>}
                         </div>
                       ))}
                     </div>
@@ -416,16 +418,18 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Description</label>
-                  <textarea
+                  <label htmlFor="product-description" className="block text-sm font-medium text-muted mb-1">Description</label>
+                  <textarea id="product-description"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     rows={4}
-                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition resize-none text-foreground placeholder:text-dim"
+                    className="w-full px-4 py-2 bg-[var(--input-bg)] border border-control-border rounded-xl focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent outline-none transition resize-none text-foreground placeholder:text-dim"
                     required
                   />
                 </div>
 
+                {!form.imageUrls.length && <p className="text-sm text-muted">Add a photo or an image URL to enable saving.</p>}
+                {error && <p className="text-sm text-danger">{error}</p>}
                 <div className="flex gap-3 pt-2">
                   {editingId && (
                     <button
@@ -439,28 +443,42 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   <button
                     type="submit"
                     disabled={loading || form.imageUrls.length === 0}
-                    className="flex-1 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] hover:opacity-90 text-white py-2 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex-1 bg-primary hover:bg-primary-hover text-on-primary py-2 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : editingId ? (
-                      "Update Fish"
+                      "Update Product"
                     ) : (
-                      "Publish Fish"
+                      "Publish Product"
                     )}
                   </button>
                 </div>
-              </form>
+              </fieldset></form>
             </div>
           </div>
 
-          <div className="lg:col-span-3">
+          <div id="inventory" className="min-w-0 scroll-mt-24 lg:col-span-3">
             <div className="glass-card overflow-hidden">
               <div className="px-6 py-4 border-b border-[var(--text)]/10 flex justify-between items-center">
                 <h2 className="font-semibold text-foreground flex items-center gap-2">
                   <Package className="h-5 w-5 text-[var(--accent)]" />
-                  Your Collection ({products.length})
+                  Products ({visible.length} of {products.length})
                 </h2>
+              </div>
+              <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2">
+                <input type="search" aria-label="Search inventory" placeholder="Search by name or slug" className={control + " sm:col-span-2"} value={search} onChange={e => setSearch(e.target.value)} />
+                <select aria-label="Filter inventory" className={control} value={category} onChange={e => setCategory(e.target.value)}>
+                  <option value="">All categories</option>
+                  <option value="missing">Missing photos</option>
+                  {Object.keys(CATEGORIES).map(key => <option key={key} value={key}>{categoryLabel(key)}</option>)}
+                </select>
+                <select aria-label="Sort inventory" className={control} value={sort} onChange={e => setSort(e.target.value)}>
+                  <option value="newest">Newest first</option><option value="name">Name A–Z</option>
+                  <option value="low">Price low to high</option><option value="high">Price high to low</option>
+                </select>
+                <a href="#editor" className="min-h-11 py-2 text-accent lg:hidden">{editingId ? "Return to editor" : "Add product"}</a>
+                {(search || category || sort !== "newest") && <button className="min-h-11 text-left text-accent" onClick={() => { setCategory(""); setSearch(""); setSort("newest"); }}>Reset filters</button>}
               </div>
               {fetching ? (
                 <div className="p-12 text-center text-muted">
@@ -475,7 +493,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                       <p className="text-muted font-medium">Unable to load products</p>
                       <button
                         onClick={fetchProducts}
-                        className="inline-flex items-center gap-2 bg-gradient-to-r from-[var(--accent)] to-[var(--accent-deep)] text-white px-4 py-2 rounded-xl text-sm font-medium transition"
+                        className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-xl text-sm font-medium transition"
                       >
                         Retry
                       </button>
@@ -483,18 +501,19 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                   ) : (
                     <>
                       <ImageIcon className="h-12 w-12 mx-auto mb-3 text-dim opacity-50" />
-                      <p className="text-dim">No fish yet. Add your first one!</p>
+                      <p className="text-dim">No products yet. Add your first one!</p>
                     </>
                   )}
                 </div>
               ) : (
                 <div className="divide-y divide-[var(--text)]/5">
-                  {products.map((product) => (
+                  {!visible.length && <p role="status" className="p-6 text-muted">No matches. Try another name or reset the filters.</p>}
+                  {visible.map((product) => (
                     <div
                       key={product.id}
                       className="p-4 hover:bg-[var(--text)]/5 transition group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex min-w-0 items-center gap-4">
                         <div className="h-16 w-16 rounded-xl bg-[var(--bg-soft)] overflow-hidden flex-shrink-0 border border-[var(--border)]">
                           <SafeImage
                             src={product.image_urls?.[0] || "/placeholder.svg"}
@@ -502,7 +521,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                             className="h-full w-full object-cover"
                           />
                         </div>
-                        <div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
                           <h3 className="font-medium text-foreground">{product.name}</h3>
                           <p className="text-sm text-[var(--accent)] font-semibold">
                             &#2547;{product.price.toLocaleString()}
@@ -510,8 +529,8 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                           <p className="text-xs text-dim">/{product.slug}</p>
                           {product.category && (
                             <p className="text-xs text-muted mt-0.5">
-                              {product.category}
-                              {product.subcategory && ` â€º ${product.subcategory}`}
+                              {categoryLabel(product.category)}
+                              {product.subcategory && ` › ${subcategoryLabel(product.subcategory)}`}
                             </p>
                           )}
                           {product.image_urls && product.image_urls.length > 1 && (
@@ -521,18 +540,19 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 sm:ml-auto">
+                      <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
+                        <Link className="grid size-11 place-items-center text-accent" aria-label={`View ${product.name} in shop`} target="_blank" rel="noopener noreferrer" prefetch={false} href={`/shop/${product.slug}`}><ExternalLink size={17} /></Link>
                         <button
                           aria-label={`Edit ${product.name}`}
-                          onClick={() => startEdit(product)}
-                          className="p-2 text-muted hover:text-[var(--accent)] transition rounded-full hover:bg-[var(--text)]/5"
+                          disabled={busy} onClick={() => startEdit(product)}
+                          className="grid size-11 place-items-center text-muted hover:text-[var(--accent)] transition rounded-full hover:bg-[var(--text)]/5"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           aria-label={`Delete ${product.name}`}
-                          onClick={() => deleteProduct(product.id)}
-                          className="p-2 text-muted hover:text-red-400 transition rounded-full hover:bg-[var(--text)]/5"
+                          disabled={busy} onClick={() => deleteProduct(product)}
+                          className="grid size-11 place-items-center text-muted hover:text-danger transition rounded-full hover:bg-[var(--text)]/5"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
