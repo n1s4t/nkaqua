@@ -1,0 +1,78 @@
+.hero {
+  --sea: #061b31;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sea);
+  color: white;
+}
+.scene {
+  --dive: 0;
+  --dx: 0px;
+  --dy: 0px;
+  position: absolute;
+  inset: 0 0 0 30%;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 900px;
+  z-index: -1;
+}
+.reef {
+  object-fit: cover;
+  object-position: 50% 47%;
+  filter: brightness(.58) saturate(.86) blur(2px);
+  transform: translate3d(calc(var(--dx) * -.45), calc(var(--dy) * -.45 - var(--dive) * 6%), 0)
+    scale(calc(1.07 + var(--dive) * .17));
+}
+.scene::before, .scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.scene::before {
+  z-index: 1;
+  background: linear-gradient(165deg, #1787b859, #041c4166 60%, #03132ebd);
+}
+.scene::after {
+  z-index: 5;
+  background: linear-gradient(90deg, var(--sea), #061b31e8 12%, transparent 42%);
+}
+.lead, .distant, .tang {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 12px 14px #00152966);
+}
+.lead {
+  z-index: 3;
+  width: 47%;
+  left: 31%;
+  top: 24%;
+  transform: translate3d(calc(var(--dx) - var(--dive) * 128%), calc(var(--dy) - var(--dive) * 14%), calc(var(--dive) * 150px))
+    rotate(calc(-6deg + var(--dive) * 14deg)) rotateY(calc(var(--dive) * 28deg));
+}
+.distant {
+  z-index: 2;
+  width: 15%;
+  top: 11%;
+  left: 74%;
+  opacity: .79;
+  transform: translate3d(calc(var(--dive) * 135% - var(--dx)), calc(var(--dive) * 60% - var(--dy)), -40px) rotate(-10deg);
+}
+.tang {
+  z-index: 4;
+  left: 43%;
+  top: 70%;
+  width: 22%;
+  transform: translate3d(calc(var(--dive) * 73% + var(--dx) * .65), calc(var(--dy) - var(--dive) * 56%), 0) scale(calc(1 + var(--dive) * .85))
+    rotate(calc(-7deg + var(--dive) * 9deg));
+}
+@media (max-width: 767px) {
+  .scene { inset: auto 0 0; height: 48%; }
+  .scene::after { background: linear-gradient(var(--sea), transparent 33%); }
+  .lead { width: 53%; left: 30%; top: 26%; }
+  .distant { left: 79%; top: 17%; }
+  .tang { left: 22%; top: 70%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene { --dive: 0 !important; --dx: 0px !important; --dy: 0px !important; }
+}

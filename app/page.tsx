@@ -1,7 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import Image from "next/image";
+import Reef from "./components/Reef";
+import styles from "./components/Reef.module.css";
 import { cachedCatalogRead } from "@/lib/redis-cache";
 import { supabase } from "@/lib/supabase";
 import { CATALOG_CARD_FIELDS } from "@/lib/catalog";
@@ -19,18 +20,16 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:grid-cols-2 mt-5 mb-9">
-        <div className="space-y-4">
-          <p className="text-sm font-medium text-accent">Aquarium store · Bangladesh</p>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">Bring your aquarium to life.</h1>
-          <p className="text-muted max-w-lg">Shop live fish, aquatic plants, food and aquarium supplies in one place.</p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link href="/shop" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-semibold text-on-primary hover:bg-primary-hover">Shop all products <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-control-border px-4 py-2.5 text-foreground hover:bg-bg-elevated"><MessageCircle aria-hidden="true" className="size-4" /> Contact us</Link>
+      <section className={`${styles.hero} mt-5 mb-9 rounded-2xl`}>
+        <Reef />
+        <div className="px-5 pt-7 pb-[70vw] sm:px-9 sm:pb-[52vw] md:w-[52%] md:py-14 lg:py-20 lg:px-14">
+          <p className="text-sm font-medium text-cyan-200">Aquarium store · Bangladesh</p>
+          <h1 className="font-display mt-4 text-balance text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">Bring your aquarium to life.</h1>
+          <p className="mt-5 max-w-sm text-slate-200">Shop live fish, aquatic plants, food and aquarium supplies in one place.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link href="/shop" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover">Shop all products <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-400 bg-slate-950/30 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><MessageCircle aria-hidden="true" className="size-4" /> Contact us</Link>
           </div>
-        </div>
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-bg-elevated">
-          <Image src="/fish-swimming.jpg" alt="Colorful fish swimming in an aquarium" fill preload quality={60} sizes="(max-width: 1023px) 90vw, 42vw" className="object-cover" />
         </div>
       </section>
 
