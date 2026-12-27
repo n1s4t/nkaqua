@@ -34,7 +34,7 @@ type Product = {
   created_at?: string;
 };
 
-export default function AdminDashboard({ initialProducts }: { initialProducts: Product[] }) {
+export default function AdminDashboard({ initialProducts, children }: { initialProducts: Product[]; children?: React.ReactNode }) {
   const router = useRouter();
   const supabase = createClient();
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -271,6 +271,7 @@ export default function AdminDashboard({ initialProducts }: { initialProducts: P
           </button>
         </div>
 
+        {children}
         <nav aria-label="Inventory shortcuts" className="mb-5 flex flex-wrap items-center gap-3">
           <a href="#inventory" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-medium text-on-primary"><Package size={18} /> Products ({products.length})</a>
           <a href="#inventory" onClick={() => { setSearch(""); setCategory("missing"); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4"><ImageIcon size={18} /> Missing photos ({missing})</a>

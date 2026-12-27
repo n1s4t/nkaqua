@@ -10,7 +10,9 @@ Set `SITE_URL` to the chosen public HTTPS origin. The default is https://nkaqua.
 
 Admin users sign in through the normal `/auth/login` page and visit `/admin`. Authorization is enforced by the server and by Supabase row-level security, using membership in `public.store_admins`. A password or browser-storage flag cannot grant access. No users are automatically promoted.
 
-After verifying the owner's existing, confirmed Supabase account, add its UUID to `public.store_admins` using an authorized database session. Do not grant membership based on client-provided user metadata. Remove that membership to revoke access immediately. Never put service-role keys or database credentials in `NEXT_PUBLIC_*` variables.
+For a fresh installation, use an authorized database session to add the confirmed owner's UUID to `public.store_admins` once. For an existing store, verify the sole administrator is the intended owner. Apply [the admin team migration](../supabase/migrations/20261227_admin_team.sql) once after the security migration. It aborts unless there is exactly one active confirmed administrator. The dashboard hides team controls until this migration is installed.
+
+Under **Manage admins**, the owner can grant catalog and photo management to an existing verified account by exact email. Verify the address with the intended person before confirming. This sends no invitation. Removal keeps the account and its purchases intact. Delegated admins cannot manage roles. Owner recovery requires a trusted database operator. Never put service-role keys or database credentials in `NEXT_PUBLIC_*` variables.
 
 For a new database, run [the table setup](../supabase-setup.sql), then [the security migration](../supabase/migrations/20261221_secure_store.sql). The old `fix-*.sql` scripts deliberately stop with an error; they must never disable RLS or restore public writes. The security migration preserves products, enables admin-only mutations, creates the products image bucket, and adds an atomic upload quota. The [category correction](../supabase/migrations/20261222_category_label.sql) is safe to rerun.
 
